@@ -1,0 +1,177 @@
+// Checks a plugin's manifest and files. SGI checks them again itself (src-tauri/src/plugins/ in the
+// app's repo) and has the final say; this is so a developer hears about a problem in their pull
+// request instead of from a user. Keep the two in step.
+
+const ID = /^(?!-)(?!.*--)[a-z0-9-]{3,40}(?<!-)$/
+const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
+const DEVICE = /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i
+const HOST = /^(\*|(\*\.)?[a-z0-9-]+(\.[a-z0-9-]+)*)$/
+const PHOTO = /^[\w-]+\.(png|jpe?g|webp)$/i
+const FIXED = {
+  notifications: 'normal',
+  clipboard: 'normal',
+  idle: 'normal',
+  secrets: 'normal',
+  'steam-messages': 'risky',
+  'steam-game-servers': 'normal',
+  'steam-web-read': 'normal',
+  'steam-web': 'risky',
+  'steam-guard': 'dangerous',
+}
+const NORMAL_SERVICES = [
+  'Community',
+  'FamilyGroups',
+  'FriendsList',
+  'GameNotifications',
+  'Parties',
+  'Player',
+  'PublishedFile',
+  'SteamNotification',
+  'StoreBrowse',
+  'StoreQuery',
+  'UserGameActivity',
+  'UserGameNotes',
+  'UserNews',
+  'UserReviews',
+  'Video',
+]
+
+// The names in a "photos" folder that are photos, in the order they're shown.
+export const photosIn = names => names.filter(name => PHOTO.test(name)).sort()
+
+export const isId = value => typeof value === 'string' && ID.test(value)
+export const isVersion = value => typeof value === 'string' && VERSION.test(value)
+
+export const compareVersions = (a, b) => {
+  const [x, y] = [a, b].map(version => version.split('.').map(Number))
+  return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]
+}
+
+export const isSafePath = path =>
+  typeof path === 'string' &&
+  path.length > 0 &&
+  path.length <= 200 &&
+  path.split('/').every(part => /^(?!\.)[A-Za-z0-9._-]+(?<!\.)$/.test(part) && !DEVICE.test(part))
+
+// 'normal', 'risky' or 'dangerous', or null for one SGI doesn't have.
+export function riskOf(permission) {
+  if (typeof permission !== 'string') return null
+  if (Object.hasOwn(FIXED, permission)) return FIXED[permission]
+  const [kind, value] = [
+    permission.slice(0, permission.indexOf(':')),
+    permission.slice(permission.indexOf(':') + 1),
+  ]
+  if (kind === 'net') return HOST.test(value) ? 'normal' : null
+  if (kind !== 'steam' || value.toLowerCase() === 'twofactor') return null
+  if (value !== '*' && !/^[A-Za-z0-9]+$/.test(value)) return null
+  return NORMAL_SERVICES.includes(value) ? 'normal' : 'risky'
+}
+
+const isLabel = (value, max) =>
+  typeof value === 'string' &&
+  value.trim().length > 0 &&
+  [...value].length <= max &&
+  // Includes the characters that reverse text, which can disguise a name.
+  !/[\p{Cc}\u200e\u200f\u202a-\u202e\u2066-\u2069]/u.test(value)
+
+// Every problem found, so a developer can fix them all at once. Empty when it's fine.
+export function findProblems(files) {
+  const problems = []
+  const check = (ok, problem) => ok || problems.push(problem)
+  for (const name of Object.keys(files))
+    check(
+      isSafePath(name),
+      `"${name}" isn't an allowed file name. Use a-z, 0-9, dots, dashes and underscores.`,
+    )
+  const lower = Object.keys(files).map(name => name.toLowerCase())
+  check(
+    new Set(lower).size === lower.length,
+    'two files have names that only differ in upper and lower case.',
+  )
+  if (!files['manifest.json']) return [...problems, 'manifest.json is missing.']
+  let manifest
+  try {
+    manifest = JSON.parse(files['manifest.json'])
+  } catch (error) {
+    return [...problems, `manifest.json isn't valid JSON: ${error.message}`]
+  }
+
+  check(isId(manifest.id), '"id" must be 3-40 characters of a-z, 0-9 and single dashes.')
+  check(isLabel(manifest.name, 40), '"name" must be 1-40 characters.')
+  check(isLabel(manifest.author, 60), '"author" must be 1-60 characters.')
+  check(isLabel(manifest.description, 300), '"description" must be 1-300 characters.')
+  check(isVersion(manifest.version), '"version" must look like 1.2.3.')
+  check(
+    manifest.minAppVersion === undefined || isVersion(manifest.minAppVersion),
+    '"minAppVersion" must look like 1.2.3.',
+  )
+  check(
+    manifest.scope === undefined || ['account', 'app'].includes(manifest.scope),
+    '"scope" must be "account" or "app".',
+  )
+  const pages = manifest.pages ?? []
+  const settings = manifest.settings ?? []
+  check(manifest.background || pages.length > 0, 'a plugin needs a "background" script or a page.')
+  check(pages.length <= 8, 'a plugin can have up to 8 pages.')
+  check(
+    !(settings.length > 0 && manifest.settingsPage),
+    'use either "settings" or "settingsPage", not both.',
+  )
+  const seen = new Set()
+  for (const page of pages) {
+    check(
+      isId(page.id) && page.id !== 'settings' && !seen.has(page.id),
+      `page id "${page.id}" must be unique, 3-40 of a-z, 0-9 and dashes, and not "settings".`,
+    )
+    check(isLabel(page.title, 24), `page "${page.id}" needs a title of 1-24 characters.`)
+    seen.add(page.id)
+  }
+  const keys = new Set()
+  for (const setting of settings) {
+    check(
+      typeof setting.key === 'string' &&
+        setting.key &&
+        setting.key.length <= 60 &&
+        !keys.has(setting.key),
+      `setting key "${setting.key}" must be unique and 1-60 characters.`,
+    )
+    check(isLabel(setting.title, 80), `setting "${setting.key}" needs a title of 1-80 characters.`)
+    check(
+      hasValidDefault(setting),
+      `setting "${setting.key}" needs a "type" SGI knows and a "default" that fits it.`,
+    )
+    keys.add(setting.key)
+  }
+  for (const permission of manifest.permissions ?? []) {
+    check(riskOf(permission) !== null, `SGI has no "${permission}" permission.`)
+  }
+  const icon = manifest.icon ?? {}
+  check(
+    icon.image || (icon.symbol && /^#[0-9a-f]{6}$/i.test(icon.color ?? '')),
+    '"icon" needs an "image", or a "symbol" (or "tabler" name) with a "color" like #1a2b3c.',
+  )
+  const used = [
+    icon.symbol ?? icon.image,
+    manifest.background,
+    manifest.settingsPage,
+    ...pages.map(page => page.file),
+  ]
+  for (const file of used.filter(Boolean))
+    check(files[file], `${file} is in the manifest but not in the plugin.`)
+  return problems
+}
+
+function hasValidDefault({ type, default: value, options, min, max }) {
+  switch (type) {
+    case 'switch':
+      return typeof value === 'boolean'
+    case 'text':
+      return typeof value === 'string'
+    case 'number':
+      return typeof value === 'number' && value >= (min ?? -Infinity) && value <= (max ?? Infinity)
+    case 'select':
+      return Array.isArray(options) && options.some(option => option.value === value)
+    default:
+      return false
+  }
+}

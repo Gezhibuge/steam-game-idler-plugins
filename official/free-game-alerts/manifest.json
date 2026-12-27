@@ -1,0 +1,23 @@
+{
+  "id": "free-game-alerts",
+  "name": "Free Game Alerts",
+  "version": "1.0.0",
+  "author": "Steam Game Idler",
+  "description": "Get a notification when Epic or GOG gives away a game.",
+  "scope": "app",
+  "icon": { "symbol": "icon.svg", "color": "#b4551f" },
+  "background": "background.js",
+  "settings": [
+    { "key": "epic", "title": "Epic Games Store", "description": "Get told about new free games on Epic.", "type": "switch", "default": true },
+    { "key": "gog", "title": "GOG", "description": "Get told about new free games on GOG.", "type": "switch", "default": true },
+    {
+      "key": "hours", "title": "Check for new games", "description": "How often to look.", "type": "select", "default": "1",
+      "options": [
+        { "value": "1", "label": "Every hour" },
+        { "value": "6", "label": "Every 6 hours" },
+        { "value": "24", "label": "Once a day" }
+      ]
+    }
+  ],
+  "permissions": ["notifications", "net:store-site-backend-static.ak.epicgames.com", "net:catalog.gog.com"]
+}

@@ -1,0 +1,130 @@
+# Runs when something is merged: builds every plugin whose version isn't published yet, signs it, puts
+# it in a release and updates the list SGI reads (the `published` branch).
+#
+# Merging is the approval. Nothing is signed from a pull request.
+name: Publish plugins
+
+on:
+  push:
+    branches: [main]
+    paths: ['plugins/**', 'official/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One at a time, and never cancelled part way: two runs would each write a list without the other's.
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  find:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    outputs:
+      ids: ${{ steps.find.outputs.ids }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: published
+          path: published
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test 'scripts/**/*.test.mjs'
+      - id: find
+        run: echo "ids=$(node scripts/changed.mjs unpublished published/index.json)" >> "$GITHUB_OUTPUT"
+
+  # May run a developer's own build, so it has no secrets and can't change anything.
+  build:
+    needs: find
+    if: needs.find.outputs.ids != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        id: ${{ fromJSON(needs.find.outputs.ids) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # Makes the photos smaller.
+      - run: sudo apt-get install -y -q webp
+      - env:
+          ID: ${{ matrix.id }}
+        run: node scripts/build.mjs "$ID" built
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build-${{ matrix.id }}
+          path: built
+          retention-days: 1
+
+  # The only job with the signing key. It never runs anything that came out of a plugin.
+  sign:
+    needs: [find, build]
+    # Also when there was nothing to build, so removing a plugin takes it off the list.
+    if: always() && needs.find.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: published
+          path: published
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        if: needs.build.result == 'success'
+        with:
+          path: downloads
+          pattern: build-*
+      - name: Put each build in a folder named after its plugin
+        run: |
+          mkdir -p builds published
+          for folder in downloads/build-*; do
+            [ -d "$folder" ] && mv "$folder" "builds/${folder#downloads/build-}"
+          done
+          true
+      - name: Sign
+        env:
+          SIGNING_KEY: ${{ secrets.PLUGIN_SIGNING_KEY }}
+        run: node scripts/publish.mjs builds published out
+      - name: Create the releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for folder in out/releases/*/; do
+            [ -d "$folder" ] || continue
+            tag=$(basename "$folder")
+            # Left over from a run that failed after this point. The list never pointed at it.
+            gh release delete "$tag" --yes --cleanup-tag 2>/dev/null || true
+            files=()
+            for file in "$folder"*; do [ "$(basename "$file")" = notes.md ] || files+=("$file"); done
+            gh release create "$tag" "${files[@]}" --title "$tag" --notes-file "${folder}notes.md" --target "$GITHUB_SHA"
+          done
+      # Last, so the list never points at a file that isn't there yet.
+      - name: Update the list
+        run: |
+          cd out/list
+          git init -q -b published
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.json index.json.sig
+          git commit -q -m "Update the plugin list"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" published
+        env:
+          GH_TOKEN: ${{ github.token }}

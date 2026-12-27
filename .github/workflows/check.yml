@@ -1,0 +1,91 @@
+# Builds and checks the plugins a pull request adds or updates. The report is on the run's summary page.
+#
+# Runs on `pull_request`, never `pull_request_target`: this runs other people's code, so it must stay
+# without secrets and without permission to change anything.
+name: Check plugins
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  find:
+    runs-on: ubuntu-24.04
+    outputs:
+      ids: ${{ steps.find.outputs.ids }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test 'scripts/**/*.test.mjs'
+      - id: find
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: echo "ids=$(node scripts/changed.mjs since "$BASE")" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: find
+    if: needs.find.outputs.ids != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        id: ${{ fromJSON(needs.find.outputs.ids) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # Makes the photos smaller.
+      - run: sudo apt-get install -y -q webp
+      - env:
+          ID: ${{ matrix.id }}
+        run: node scripts/build.mjs "$ID" built
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build-${{ matrix.id }}
+          path: built
+          retention-days: 14
+
+  # Apart from the build, which may have run the developer's code and could have changed anything there.
+  review:
+    needs: [find, build]
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        id: ${{ fromJSON(needs.find.outputs.ids) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: published
+          path: published
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: build-${{ matrix.id }}
+          path: built
+      - env:
+          ID: ${{ matrix.id }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: node scripts/review.mjs "$ID" built published/index.json

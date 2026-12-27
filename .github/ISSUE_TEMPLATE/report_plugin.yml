@@ -1,0 +1,17 @@
+name: Report a plugin
+description: Something wrong with a plugin, like it doing something it shouldn't
+labels: [report]
+body:
+  - type: input
+    id: plugin
+    attributes:
+      label: Which plugin, and which version?
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What's wrong?
+      description: For a normal bug, please report it in the plugin's own repository instead. Don't include passwords, tokens or other private details.
+    validations:
+      required: true
