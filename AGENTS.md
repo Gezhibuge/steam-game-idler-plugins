@@ -27,7 +27,7 @@ To run it, the person needs a **development build of SGI**: the normal app only 
 
 - **`sgi.d.ts` lists everything a plugin can call.** If it isn't there, it doesn't exist.
 - **Keep the work in the background script** and only show things in pages. Pages stop when they're closed.
-- **Ask for as few permissions as possible**, and remove any that end up unused.
+- **Only ask for permissions the plugin uses**, and remove any that end up unused.
 - **Never put text from Steam or a website into a page as HTML.** Use `textContent`, or the framework's normal way of showing text.
 - **Handle failures.** Steam and websites are sometimes down. Show the person what happened, and try again later rather than straight away.
 - **Don't check Steam more often than you need to.** Every few minutes is usually enough.

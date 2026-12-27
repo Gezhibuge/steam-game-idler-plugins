@@ -12,6 +12,6 @@ body:
     id: problem
     attributes:
       label: What's wrong?
-      description: For a normal bug, please report it in the plugin's own repository instead. Don't include passwords, tokens or other private details.
+      description: For a normal bug in a plugin that isn't made by SGI, please report it in that plugin's own repository instead. Don't include passwords, tokens or other private details.
     validations:
       required: true
