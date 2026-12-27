@@ -1,5 +1,5 @@
 // Checks a built plugin and writes what a reviewer needs to know:
-//   node scripts/review.mjs <id> <folder with plugin.zip> [published index.json]
+//   node scripts/review.mjs <id> <folder with plugin.zip> [folder with the published list]
 //
 // Runs in a job of its own, because the build before it may have run the developer's code. It reads
 // the source again itself, and never runs any of it.
@@ -7,19 +7,17 @@ import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fetchSource, readEntry, sourceLink } from './lib/entry.mjs'
+import { readList } from './lib/list.mjs'
 import { compareVersions, findProblems, photosIn, riskOf } from './lib/manifest.mjs'
 import { readZip } from './lib/zip.mjs'
 
-const [, , id, built, indexFile] = process.argv
+const [, , id, built, publishedIn] = process.argv
 const entry = readEntry(id)
 const zip = fs.readFileSync(path.join(built, 'plugin.zip'))
 const files = readZip(zip)
 const problems = findProblems(files)
 const manifest = files['manifest.json'] ? JSON.parse(files['manifest.json']) : {}
-const published =
-  indexFile && fs.existsSync(indexFile)
-    ? JSON.parse(fs.readFileSync(indexFile, 'utf8')).plugins.find(plugin => plugin.id === id)
-    : undefined
+const published = readList(publishedIn).find(plugin => plugin.id === id)
 
 if (manifest.id !== id)
   problems.push(`the manifest's id is "${manifest.id}" but the file is plugins/${id}.json.`)

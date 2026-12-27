@@ -100,6 +100,11 @@ export function findProblems(files) {
   check(isLabel(manifest.name, 40), '"name" must be 1-40 characters.')
   check(isLabel(manifest.author, 60), '"author" must be 1-60 characters.')
   check(isLabel(manifest.description, 300), '"description" must be 1-300 characters.')
+  check(
+    manifest.changes === undefined ||
+      (typeof manifest.changes === 'string' && manifest.changes.length <= 1000),
+    '"changes" must be text of up to 1000 characters.',
+  )
   check(isVersion(manifest.version), '"version" must look like 1.2.3.')
   check(
     manifest.minAppVersion === undefined || isVersion(manifest.minAppVersion),

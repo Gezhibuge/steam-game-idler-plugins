@@ -1,9 +1,10 @@
 // Which plugins to build, as a JSON list for the workflow:
 //   node scripts/changed.mjs since <commit>      the ones a pull request changes
-//   node scripts/changed.mjs unpublished <index> the ones whose version isn't published yet
+//   node scripts/changed.mjs unpublished <folder> the ones whose version isn't published yet
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import { readEntry } from './lib/entry.mjs'
+import { readList } from './lib/list.mjs'
 
 const [, , mode, value] = process.argv
 const idOf = file => /^plugins\/([^/]+)\.json$/.exec(file)?.[1]
@@ -18,7 +19,7 @@ if (mode === 'since') {
     .filter(id => id && fs.existsSync(`plugins/${id}.json`))
   ids = [...new Set([...changed.map(idOf).filter(Boolean), ...here])]
 } else {
-  const published = fs.existsSync(value) ? JSON.parse(fs.readFileSync(value, 'utf8')).plugins : []
+  const published = readList(value)
   ids = fs
     .readdirSync('plugins')
     .map(name => idOf(`plugins/${name}`))

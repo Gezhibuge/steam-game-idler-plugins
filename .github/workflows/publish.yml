@@ -29,7 +29,6 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/checkout@v4
-        continue-on-error: true
         with:
           ref: published
           path: published
@@ -39,7 +38,7 @@ jobs:
           node-version: 24
       - run: node --test 'scripts/**/*.test.mjs'
       - id: find
-        run: echo "ids=$(node scripts/changed.mjs unpublished published/index.json)" >> "$GITHUB_OUTPUT"
+        run: echo "ids=$(node scripts/changed.mjs unpublished published)" >> "$GITHUB_OUTPUT"
 
   # May run a developer's own build, so it has no secrets and can't change anything.
   build:
@@ -79,7 +78,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
-        continue-on-error: true
         with:
           ref: published
           path: published
@@ -94,7 +92,7 @@ jobs:
           pattern: build-*
       - name: Put each build in a folder named after its plugin
         run: |
-          mkdir -p builds published
+          mkdir -p builds
           for folder in downloads/build-*; do
             [ -d "$folder" ] && mv "$folder" "builds/${folder#downloads/build-}"
           done
@@ -123,7 +121,7 @@ jobs:
           git init -q -b published
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add index.json index.json.sig
+          git add list.json
           git commit -q -m "Update the plugin list"
           git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" published
         env:
