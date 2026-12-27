@@ -5,7 +5,7 @@ import path from 'node:path'
 // The version is fixed so an icon can't change after a plugin is approved.
 const TABLER = 'https://cdn.jsdelivr.net/npm/@tabler/icons@3.35.0/icons/outline'
 const LEFT_OUT =
-  /^(node_modules|photos|package(-lock)?\.json|pnpm-lock\.yaml|.*\.(md|sgi)|LICEN[CS]E.*|\..*)$/i
+  /^(node_modules|photos|package(-lock)?\.json|pnpm-lock\.yaml|[jt]sconfig\.json|.*\.(md|sgi|d\.ts)|LICEN[CS]E.*|\..*)$/i
 
 export function readFolder(folder, leaveOut, prefix = '') {
   const files = {}

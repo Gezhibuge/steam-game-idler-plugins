@@ -1,0 +1,22 @@
+{
+  "id": "my-plugin",
+  "name": "My Plugin",
+  "version": "1.0.0",
+  "author": "Your name",
+  "description": "Shows the games you've played the most.",
+  "icon": { "tabler": "device-gamepad-2", "color": "#2f6fc4" },
+  "background": "background.js",
+  "pages": [{ "id": "games", "title": "Games", "file": "ui/index.html" }],
+  "settings": [
+    {
+      "key": "count",
+      "title": "Games to show",
+      "description": "How many games are on the list.",
+      "type": "number",
+      "default": 5,
+      "min": 1,
+      "max": 50
+    }
+  ],
+  "permissions": ["steam:Player"]
+}
