@@ -16,6 +16,12 @@ interface Sgi {
   /** Listens for an event. Returns a function that stops listening. */
   on(event: 'language-changed', listener: (language: string) => void): () => void
   on(event: 'settings-changed', listener: (settings: Record<string, any>) => void): () => void
+  /** What `sgi.idle.get()` answers with changed. */
+  on(event: 'idle-changed', listener: (idling: SgiIdling) => void): () => void
+  /** What `sgi.features.get()` answers with changed. Needs `features`. */
+  on(event: 'features-changed', listener: (features: SgiFeatures) => void): () => void
+  /** Steam's connection dropped, or came back after that. What happened in between isn't sent. */
+  on(event: 'steam-disconnected' | 'steam-connected', listener: () => void): () => void
   /** Background only. The user stopped this plugin's games from the Idling page. */
   on(event: 'idle-stopped', listener: () => void): () => void
   /** Background only. */
@@ -209,8 +215,10 @@ interface SgiIdleGame {
 interface SgiIdling {
   /** App ids this plugin asked for. */
   mine: number[]
-  /** App ids that are really idling, for the whole account. */
+  /** App ids that are idling, for the whole account. */
   idling: number[]
+  /** The user is playing on another device, so nothing counts until they stop. */
+  paused: boolean
 }
 
 interface SgiFeatures {
