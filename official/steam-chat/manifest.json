@@ -1,0 +1,43 @@
+{
+  "id": "steam-chat",
+  "name": "Steam Chat",
+  "version": "1.0.0",
+  "author": "Steam Game Idler",
+  "description": "Chat with Steam friends and groups, and reply automatically while you idle.",
+  "icon": { "image": "icon.svg" },
+  "background": "background.js",
+  "pages": [{ "id": "chat", "title": "Chat", "file": "ui/index.html" }],
+  "settings": [
+    { "key": "autoReply", "title": "Auto-reply while idling", "description": "Replies when a friend messages you while a game is idling.", "type": "switch", "default": false },
+    { "key": "replyText", "title": "Reply message", "description": "What your friends will see.", "type": "text", "default": "I'm idling right now, so I'll reply when I'm back." },
+    {
+      "key": "replyWait", "title": "Wait before replying to the same friend", "description": "Stops one friend getting the same reply over and over.", "type": "select", "default": "60",
+      "options": [
+        { "value": "10", "label": "10 minutes" },
+        { "value": "60", "label": "1 hour" },
+        { "value": "720", "label": "12 hours" }
+      ]
+    },
+    { "key": "notify", "title": "Message notifications", "description": "Shows a notification for each new message from a friend.", "type": "switch", "default": true },
+    {
+      "key": "groupNotify", "title": "Group chat notifications", "description": "When to tell you about messages in a group.", "type": "select", "default": "mentions",
+      "options": [
+        { "value": "mentions", "label": "When I'm mentioned" },
+        { "value": "all", "label": "Every message" },
+        { "value": "never", "label": "Never" }
+      ]
+    }
+  ],
+  "permissions": [
+    "steam:FriendMessages",
+    "steam:ChatRoom",
+    "steam:FriendsList:write",
+    "steam:Player:write",
+    "notifications",
+    "net:steamcommunity.com",
+    "net:images.steamusercontent.com",
+    "net:*.blob.core.windows.net",
+    "net:*.storage.googleapis.com",
+    "net:*.amazonaws.com"
+  ]
+}

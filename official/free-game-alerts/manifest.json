@@ -3,10 +3,11 @@
   "name": "Free Game Alerts",
   "version": "1.0.0",
   "author": "Steam Game Idler",
-  "description": "Get a notification when Epic or GOG gives away a game.",
+  "description": "See what Epic and GOG are giving away, and get a notification for each new game.",
   "scope": "app",
-  "icon": { "symbol": "icon.svg", "color": "#b4551f" },
+  "icon": { "image": "icon.svg" },
   "background": "background.js",
+  "pages": [{ "id": "games", "title": "Free games", "file": "ui/index.html" }],
   "settings": [
     { "key": "epic", "title": "Epic Games Store", "description": "Get told about new free games on Epic.", "type": "switch", "default": true },
     { "key": "gog", "title": "GOG", "description": "Get told about new free games on GOG.", "type": "switch", "default": true },
@@ -19,5 +20,13 @@
       ]
     }
   ],
-  "permissions": ["notifications", "net:store-site-backend-static.ak.epicgames.com", "net:catalog.gog.com"]
+  "permissions": [
+    "notifications",
+    "net:store-site-backend-static.ak.epicgames.com",
+    "net:cdn1.epicgames.com",
+    "net:store.epicgames.com",
+    "net:catalog.gog.com",
+    "net:images.gog-statics.com",
+    "net:www.gog.com"
+  ]
 }

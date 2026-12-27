@@ -39,7 +39,7 @@ interface Sgi {
     /** Calls a service method, such as 'Player.GetOwnedGames#1'. Needs `steam:<Service>`, or
      * `steam:<Service>:write` to change things with a service that's otherwise read-only. */
     call(method: string, message?: object | Uint8Array, options?: SteamOptions): Promise<SteamReply>
-    /** Sends any other Steam message, by number. Needs `steam-messages`. */
+    /** Sends any other Steam message, by number. Needs `steam-messages`, or `steam:Player` for 9330. */
     send(
       msgType: number,
       message?: object | Uint8Array,
@@ -162,6 +162,22 @@ interface Sgi {
   ready: Promise<Sgi>
   /** Pages only. */
   theme: SgiTheme
+  /** Pages only. Small windows, each showing one of the plugin's pages. */
+  windows: {
+    /** Opening the same `id` again brings that window to the front. */
+    open(options: {
+      id: string
+      /** The id of a page in the manifest. The first one unless you say. */
+      page?: string
+      title?: string
+      width?: number
+      height?: number
+      /** What the page inside gets as `sgi.window.data`. */
+      data?: unknown
+    }): Promise<void>
+  }
+  /** Pages only. The small window this page is in, or null in SGI's main one. */
+  window: { id: string; data: any } | null
 }
 
 interface SgiTheme {

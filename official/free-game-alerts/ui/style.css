@@ -1,0 +1,21 @@
+/* Every colour is one of SGI's own, so the page follows the user's theme. */
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--foreground); font: 14px/1.45 var(--font-sans), system-ui, sans-serif; }
+p, h2 { margin: 0; }
+#page { display: flex; flex-direction: column; gap: 16px; padding: 20px 24px; }
+#page > h2 { margin-top: 12px; }
+header { display: flex; align-items: center; gap: 12px; }
+header h2 { flex: 1; }
+.games { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+article { display: flex; overflow: hidden; flex-direction: column; border-radius: 18px; background: var(--surface); }
+.picture { aspect-ratio: 16 / 9; background: var(--surface-secondary); }
+.picture img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.details { display: flex; flex: 1; flex-direction: column; gap: 6px; padding: 16px; }
+.details b { overflow: hidden; font-size: 16px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.facts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; color: var(--muted); font-size: 12.5px; }
+.left { color: var(--success); font-weight: 600; }
+.buttons { display: flex; gap: 8px; margin-top: 8px; }
+.buttons .sgi-button:first-child { flex: 1; }
+.tick svg { fill: none; stroke: currentcolor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tick[aria-pressed='true'] { background: color-mix(in oklab, var(--success) 18%, transparent); color: var(--success); }
+.claimed :is(.picture, b, .facts) { opacity: 0.5; }

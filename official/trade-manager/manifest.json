@@ -1,0 +1,21 @@
+{
+  "id": "trade-manager",
+  "name": "Trade Manager",
+  "version": "1.0.0",
+  "author": "Steam Game Idler",
+  "description": "Send and answer trade offers, spot bad ones, and swap spare trading cards.",
+  "icon": { "image": "icon.svg" },
+  "background": "background.js",
+  "pages": [
+    { "id": "offers", "title": "Offers", "file": "ui/offers.html" },
+    { "id": "sent", "title": "Sent", "file": "ui/sent.html" },
+    { "id": "history", "title": "History", "file": "ui/history.html" }
+  ],
+  "settings": [
+    { "key": "autoGifts", "title": "Accept gifts automatically", "description": "Only offers where you give nothing.", "type": "switch", "default": false },
+    { "key": "autoSwaps", "title": "Accept fair card swaps automatically", "description": "Only when you give spare trading cards and get as many you don't have, from the same games. Steam may still ask you to confirm in its app.", "type": "switch", "default": false },
+    { "key": "friendsOnly", "title": "Only from friends", "description": "Leaves gifts and swaps from anyone else for you to answer.", "type": "switch", "default": true },
+    { "key": "notify", "title": "Trade notifications", "description": "Shows a notification for each new offer.", "type": "switch", "default": true }
+  ],
+  "permissions": ["steam-web", "steam:Econ", "steam:Player", "steam:FriendsList", "steam:SteamNotification", "notifications"]
+}

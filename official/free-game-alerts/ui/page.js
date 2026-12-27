@@ -1,0 +1,98 @@
+// Shows the games background.js found. Titles come from the stores, so they're only ever set as text.
+
+await sgi.ready
+const page = document.getElementById('page')
+
+function make(what, props = {}, ...children) {
+  const [tag, ...classes] = what.split('.')
+  const element = document.createElement(tag)
+  if (classes.length > 0) element.className = classes.join(' ')
+  Object.assign(element, props)
+  element.append(...children.filter(Boolean))
+  return element
+}
+
+const RELATIVE = new Intl.RelativeTimeFormat(sgi.language, { numeric: 'auto' })
+/** "in 3 days", "5 minutes ago" */
+function relative(time) {
+  const minutes = (time - Date.now()) / 60000
+  const [length, unit] = Math.abs(minutes) < 60 ? [1, 'minute'] : Math.abs(minutes) < 48 * 60 ? [60, 'hour'] : [1440, 'day']
+  return RELATIVE.format(Math.round(minutes / length), unit)
+}
+// A weekday is enough for the coming week.
+const dateOf = time => {
+  const day = time - Date.now() < 6 * 86400000 ? { weekday: 'long' } : { day: 'numeric', month: 'long' }
+  return new Date(time).toLocaleString(sgi.language, { ...day, hour: 'numeric', minute: '2-digit' })
+}
+
+function card(game, isFree) {
+  const picture = make('div.picture')
+  if (game.image) {
+    const image = make('img', { alt: '', src: game.image })
+    image.onerror = () => image.remove()
+    picture.append(image)
+  }
+  const when = isFree
+    ? game.end && make('span.left', { title: dateOf(game.end) }, `Ends ${relative(game.end)}`)
+    : make('span', {}, `Free from ${dateOf(game.start)}`)
+
+  const claimed = make('button.sgi-button.icon.tick', {
+    type: 'button',
+    title: game.claimed ? 'Claimed' : 'Mark as claimed',
+    ariaLabel: 'Claimed',
+    ariaPressed: String(game.claimed),
+    innerHTML: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5l10 -10" /></svg>',
+    onclick: () => sgi.background.call('claimed', { id: game.id, claimed: !game.claimed }),
+  })
+  const open = make(
+    `button.sgi-button${isFree && !game.claimed ? '.primary' : ''}`,
+    { type: 'button', onclick: () => sgi.openLink(game.url) },
+    isFree && !game.claimed ? `Claim on ${game.store.split(' ')[0]}` : 'Open store page',
+  )
+  return make(
+    `article${isFree && game.claimed ? '.claimed' : ''}`,
+    {},
+    picture,
+    make(
+      'div.details',
+      {},
+      make('b', { title: game.title }, game.title),
+      make('div.facts', {}, make('span', {}, game.store), when),
+      make('div.buttons', {}, open, isFree && claimed),
+    ),
+  )
+}
+
+const section = (title, games, isFree) =>
+  games.length > 0 && [make('h2.sgi-title', {}, title), make('div.games', {}, ...games.map(game => card(game, isFree)))]
+
+function draw({ now, later, failed, checkedAt }) {
+  const checkNow = make('button.sgi-button', { type: 'button' }, 'Check now')
+  checkNow.onclick = () => {
+    checkNow.disabled = true
+    // Draws this again when it's done, with the button back on.
+    void sgi.background.call('check')
+  }
+  // Claimed ones last, so what's left to do comes first.
+  now.sort((a, b) => a.claimed - b.claimed)
+  page.replaceChildren(
+    make(
+      'header',
+      {},
+      make('h2.sgi-title', {}, 'Free now'),
+      checkedAt && make('span.sgi-muted', {}, `Checked ${Date.now() - checkedAt < 60000 ? 'just now' : relative(checkedAt)}`),
+      checkNow,
+    ),
+    ...(failed ? [make('p.sgi-notice.warning', {}, 'One of the stores didn\u2019t answer, so something may be missing.')] : []),
+    now.length > 0
+      ? make('div.games', {}, ...now.map(game => card(game, true)))
+      : make('p.sgi-empty', {}, 'Nothing is free right now. You\u2019ll get a notification when something is.'),
+    ...(section('Coming up', later, false) || []),
+  )
+}
+
+const refresh = async () => draw(await sgi.background.call('games'))
+sgi.on('games', draw)
+await refresh()
+// Keeps "ends in 3 hours" true while the page stays open.
+setInterval(refresh, 60 * 1000)
