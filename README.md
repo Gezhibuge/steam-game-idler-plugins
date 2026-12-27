@@ -8,13 +8,7 @@ Community made plugins for **[Steam Game Idler](https://github.com/zevnda/steam-
 
 # Installing a Plugin
 
-1. Sign in to SGI with **[Steam Sign-in](https://steamgameidler.com/docs/get-started/how-to-sign-in#steam-sign-in)**. Plugins don't work with Local Sign-in
-2. Click **Plugins** in the sidebar, then open the **Browse** tab
-3. Click a plugin to see its screenshots, what it does and who made it
-4. Click **Install**. SGI shows you everything the plugin will be able to do
-5. If you're happy with that, click **Allow and install**
-
-Some plugins get added under **Plugins** in the sidebar, and some just work in the background with no extra UI. To change a plugin's settings, or to update it, turn it off or remove it, go to the **Plugins → Installed** tab.
+Plugins are installed from inside SGI, in **Plugins → Browse**. See the **[plugins guide](https://steamgameidler.com/docs/features/plugins)** for the full steps, and how to update, turn off or remove them.
 
 # Building a Plugin
 
@@ -35,12 +29,7 @@ My plugin should: [describe what you want it to do]
 
 # Submitting a Plugin
 
-The **[submission guide](https://steamgameidler.com/docs/plugins/submitting)** covers every step, as well as how to ensure your plugin gets approved.
-
-* **Your code stays in your own repository**. It has to be public, and you only submit a link to it here
-* **Every version is reviewed and approved** before it can be installed by users, including updates, usually within a day. Complex plugins, or ones with risky permissions, can take longer
-* **Building, signing and hosting is done for you**, and SGI tells users when there's an update to your plugin
-* **Plugins have to be free of ads, tracking and crypto mining**, and can't offer **[SGI Pro](https://steamgameidler.com/pro)** features
+Your code stays in your own public repository, and you only submit a link to it here. See the **[submission guide](https://steamgameidler.com/docs/plugins/submitting)** for the full steps, the rules and how reviews work.
 
 # Plugins
 
@@ -65,8 +54,8 @@ Some plugins are made by developers who are not affiliated with SGI. Every versi
 
 Plugins are also required to have their source available to the public, so audit plugins if you can. All plugins have a link to their source in the plugin's details page in SGI.
 
-**You install plugins at your own risk**, so check their permissions and who made them before installing. 
+**You install plugins at your own risk**, so check their permissions and who made them before installing.
 
-Found a problem with one? **[Report it here](https://github.com/zevnda/steam-game-idler-plugins/issues/new/choose)**. If it could be used to harm people, **[report it privately](./SECURITY.md)** instead
+Found a problem with one? **[Report it here](https://github.com/zevnda/steam-game-idler-plugins/issues/new/choose)**. If it could be used maliciously, **[report it privately](./SECURITY.md)** instead.
 
 [discord]: https://img.shields.io/discord/1445588897076871277?label=Discord&style=flat-square&color=%236577e6
