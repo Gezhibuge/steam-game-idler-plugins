@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fetchSource, readEntry, sourceLink } from './lib/entry.mjs'
-import { photosIn } from './lib/manifest.mjs'
+import { screenshotsIn } from './lib/manifest.mjs'
 import { packFolder } from './lib/pack.mjs'
 import { writeZip } from './lib/zip.mjs'
 
@@ -50,16 +50,16 @@ if (files['manifest.json']) {
   const manifest = { ...JSON.parse(files['manifest.json']), source: sourceLink(entry, commit) }
   files['manifest.json'] = Buffer.from(JSON.stringify(manifest, null, 2))
 }
-fs.mkdirSync(path.join(output, 'photos'), { recursive: true })
+fs.mkdirSync(path.join(output, 'screenshots'), { recursive: true })
 fs.writeFileSync(path.join(output, 'plugin.zip'), writeZip(files))
 
 // Made smaller here so developers don't have to.
-const photos = path.join(top, 'photos')
-for (const [i, name] of photosIn(fs.existsSync(photos) ? fs.readdirSync(photos) : [])
+const screenshots = path.join(top, 'screenshots')
+for (const [i, name] of screenshotsIn(fs.existsSync(screenshots) ? fs.readdirSync(screenshots) : [])
   .slice(0, 5)
   .entries()) {
-  const to = path.resolve(output, 'photos', `${i + 1}.webp`)
-  execFileSync('cwebp', ['-quiet', '-q', '85', path.join(photos, name), '-o', to], {
+  const to = path.resolve(output, 'screenshots', `${i + 1}.webp`)
+  execFileSync('cwebp', ['-quiet', '-q', '85', path.join(screenshots, name), '-o', to], {
     stdio: 'inherit',
   })
 }

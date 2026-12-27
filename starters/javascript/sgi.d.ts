@@ -36,7 +36,8 @@ interface Sgi {
   on(event: string, listener: (data: any) => void): () => void
 
   steam: {
-    /** Calls a service method, such as 'Player.GetOwnedGames#1'. Needs `steam:<Service>`. */
+    /** Calls a service method, such as 'Player.GetOwnedGames#1'. Needs `steam:<Service>`, or
+     * `steam:<Service>:write` to change things with a service that's otherwise read-only. */
     call(method: string, message?: object | Uint8Array, options?: SteamOptions): Promise<SteamReply>
     /** Sends any other Steam message, by number. Needs `steam-messages`. */
     send(
@@ -66,10 +67,22 @@ interface Sgi {
   }
 
   idle: {
-    /** Sets which games this plugin idles, replacing its previous list. Needs `idle`. */
-    set(games: { appId: number; name: string }[]): Promise<SgiIdling>
+    /** Starts idling a game, or a list of them. Needs `idle`, like all but `get`. */
+    add(games: SgiIdleGame | SgiIdleGame[]): Promise<SgiIdling>
+    /** Stops idling a game, or a list of them. */
+    remove(appIds: number | number[]): Promise<SgiIdling>
+    /** Replaces this plugin's whole list. */
+    set(games: SgiIdleGame[]): Promise<SgiIdling>
     get(): Promise<SgiIdling>
     stop(): Promise<SgiIdling>
+  }
+
+  /** SGI's own features. Needs `features`, and `features-start` for `start`. */
+  features: {
+    get(): Promise<SgiFeatures>
+    stop(feature: keyof SgiFeatures): Promise<void>
+    /** The same as the user pressing Start, with the same limits. */
+    start(feature: keyof SgiFeatures): Promise<void>
   }
 
   storage: {
@@ -156,11 +169,36 @@ interface SgiTheme {
   variables: Record<string, string>
 }
 
+interface SgiIdleGame {
+  appId: number
+  name: string
+}
+
 interface SgiIdling {
   /** App ids this plugin asked for. */
   mine: number[]
   /** App ids that are really idling, for the whole account. */
   idling: number[]
+}
+
+interface SgiFeatures {
+  cardFarming: {
+    running: boolean
+    /** Unix milliseconds, 0 if it isn't running. */
+    startedAt: number
+    cardsDropped: number
+    games: { appId: number; name: string; dropsLeft: number }[]
+    /** How many more games are in line. */
+    waiting: number
+  }
+  achievementUnlocker: {
+    running: boolean
+    startedAt: number
+    unlocked: number
+    games: { appId: number; name: string; achievementsLeft: number }[]
+    waiting: number
+  }
+  autoIdle: { running: boolean; games: number[] }
 }
 
 interface SgiFile {

@@ -1,0 +1,50 @@
+@import 'tailwindcss';
+
+/*
+ * SGI's colors as Tailwind classes, so `bg-card` or `text-muted-foreground` follow the user's theme.
+ * The names are the ones shadcn uses, so its components work without changes.
+ */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--overlay);
+  --color-popover-foreground: var(--foreground);
+  --color-primary: var(--foreground);
+  --color-primary-foreground: var(--background);
+  --color-secondary: var(--default);
+  --color-secondary-foreground: var(--foreground);
+  --color-muted: var(--surface-secondary);
+  --color-muted-foreground: var(--muted);
+  --color-accent: var(--surface-hover);
+  --color-accent-foreground: var(--foreground);
+  --color-destructive: var(--danger);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  /* The user's own accent color. shadcn uses "accent" for something being hovered. */
+  --color-brand: var(--accent);
+  --color-brand-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--field-background);
+  --color-ring: var(--accent);
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  body {
+    font:
+      14px/1.5 var(--font-sans),
+      system-ui,
+      sans-serif;
+  }
+  button {
+    cursor: pointer;
+  }
+}

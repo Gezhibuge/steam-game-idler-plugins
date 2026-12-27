@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import { test } from 'node:test'
+import { changesFor } from './lib/pack.mjs'
 import { HERE, parseEntry } from './lib/entry.mjs'
 import { compareVersions, findProblems, isSafePath, riskOf } from './lib/manifest.mjs'
 import { makeKeyPair, publicKeyOf, sign, verify } from './lib/minisign.mjs'
@@ -70,6 +74,8 @@ test('bad manifests are caught', () => {
 test('permissions are rated the way SGI rates them', () => {
   assert.equal(riskOf('net:*.example.com'), 'normal')
   assert.equal(riskOf('steam:Player'), 'normal')
+  assert.equal(riskOf('steam:Player:write'), 'risky')
+  assert.equal(riskOf('steam:Econ:write'), null)
   assert.equal(riskOf('steam:Econ'), 'risky')
   assert.equal(riskOf('steam:*'), 'risky')
   assert.equal(riskOf('steam-guard'), 'dangerous')
@@ -91,6 +97,26 @@ test('paths that leave the plugin are refused', () => {
   ])
     assert.ok(!isSafePath(path), path)
   assert.ok(isSafePath('ui/assets/index-Ab_1.js'))
+})
+
+test('the changelog gives only the part about one version', () => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'changelog-'))
+  fs.writeFileSync(
+    path.join(folder, 'CHANGELOG.md'),
+    '# Changelog\n\n## [1.10.0] - 2027-01-05\n### New\n- A\n\n## 1.1.0\n- B\n\n## 1.0.0\nFirst\n',
+  )
+  assert.equal(changesFor('1.10.0', folder), '### New\n- A')
+  assert.equal(changesFor('1.1.0', folder), '- B')
+  assert.equal(changesFor('1.0.0', folder), 'First')
+  assert.equal(changesFor('2.0.0', folder), null)
+  fs.rmSync(folder, { recursive: true })
+})
+
+test('every starter has the same types', () => {
+  const types = fs.readFileSync('starters/javascript/sgi.d.ts', 'utf8')
+  for (const starter of ['react', 'vue']) {
+    assert.equal(fs.readFileSync(`starters/${starter}/src/sgi.d.ts`, 'utf8'), types, starter)
+  }
 })
 
 test('versions compare as numbers', () => assert.ok(compareVersions('1.10.0', '1.9.0') > 0))

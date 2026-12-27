@@ -10,7 +10,7 @@ import { fetchSource, HERE, readEntry, sourceLink } from './lib/entry.mjs'
 import { readList, writeList } from './lib/list.mjs'
 import { compareVersions, findProblems } from './lib/manifest.mjs'
 import { publicKeyOf, sign, verify } from './lib/minisign.mjs'
-import { readFolder } from './lib/pack.mjs'
+import { changesFor, readFolder } from './lib/pack.mjs'
 import { readZip, writeZip } from './lib/zip.mjs'
 
 const [, , builds, previous, output] = process.argv
@@ -59,15 +59,15 @@ for (const id of fs.existsSync(builds) ? fs.readdirSync(builds) : []) {
     throw new Error(`${id} was built from something else.`)
   fs.writeFileSync(path.join(folder, `${tag}-source.zip`), writeZip(readFolder(top, /^\.git$/)))
 
-  const photos = []
+  const screenshots = []
   for (const number of [1, 2, 3, 4, 5]) {
-    const file = path.join(builds, id, 'photos', `${number}.webp`)
+    const file = path.join(builds, id, 'screenshots', `${number}.webp`)
     if (!fs.existsSync(file)) break
     const bytes = fs.readFileSync(file)
     if (bytes.toString('latin1', 0, 4) !== 'RIFF' || bytes.toString('latin1', 8, 12) !== 'WEBP')
-      throw new Error(`photo ${number} of ${id} isn't a WebP image.`)
-    photos.push(`${tag}-photo-${number}.webp`)
-    fs.writeFileSync(path.join(folder, photos.at(-1)), bytes)
+      throw new Error(`screenshot ${number} of ${id} isn't a WebP image.`)
+    screenshots.push(`${tag}-screenshot-${number}.webp`)
+    fs.writeFileSync(path.join(folder, screenshots.at(-1)), bytes)
   }
 
   const iconFile = manifest.icon.symbol ?? manifest.icon.image
@@ -84,7 +84,7 @@ for (const id of fs.existsSync(builds) ? fs.readdirSync(builds) : []) {
     name: manifest.name,
     author: manifest.author,
     description: manifest.description,
-    changes: manifest.changes ?? null,
+    changes: manifest.changes ?? changesFor(entry.version, top),
     version: entry.version,
     minAppVersion: manifest.minAppVersion ?? null,
     permissions: manifest.permissions ?? [],
@@ -97,7 +97,7 @@ for (const id of fs.existsSync(builds) ? fs.readdirSync(builds) : []) {
     download: `${releases}/${tag}/${tag}.sgi`,
     sha256: createHash('sha256').update(sgi).digest('hex'),
     size: sgi.length,
-    photos: photos.map(name => `${releases}/${tag}/${name}`),
+    screenshots: screenshots.map(name => `${releases}/${tag}/${name}`),
     added: old?.added ?? now,
     updated: now,
   }

@@ -5,7 +5,7 @@ import path from 'node:path'
 // The version is fixed so an icon can't change after a plugin is approved.
 const TABLER = 'https://cdn.jsdelivr.net/npm/@tabler/icons@3.35.0/icons/outline'
 const LEFT_OUT =
-  /^(node_modules|photos|package(-lock)?\.json|pnpm-lock\.yaml|[jt]sconfig\.json|.*\.(md|sgi|d\.ts)|LICEN[CS]E.*|\..*)$/i
+  /^(node_modules|screenshots|package(-lock)?\.json|pnpm-lock\.yaml|[jt]sconfig\.json|.*\.(md|sgi|d\.ts)|LICEN[CS]E.*|\..*)$/i
 
 export function readFolder(folder, leaveOut, prefix = '') {
   const files = {}
@@ -19,6 +19,22 @@ export function readFolder(folder, leaveOut, prefix = '') {
     else files[prefix + entry.name] = fs.readFileSync(full)
   }
   return files
+}
+
+// The part of a CHANGELOG.md about one version: everything under a heading with that version in it,
+// like "## 1.2.0" or "## [1.2.0] - 2027-01-05", up to the next heading of the same size.
+export function changesFor(version, folder) {
+  const file = fs.readdirSync(folder).find(name => /^changelog\.md$/i.test(name))
+  if (!file) return null
+  const lines = fs.readFileSync(path.join(folder, file), 'utf8').split(/\r?\n/)
+  const levelOf = line => /^#+(?=\s)/.exec(line)?.[0].length ?? 0
+  const mentions = line => line.match(/\d+\.\d+\.\d+/)?.[0] === version
+  const start = lines.findIndex(line => levelOf(line) > 0 && mentions(line))
+  if (start < 0) return null
+  const rest = lines.slice(start + 1)
+  const end = rest.findIndex(line => levelOf(line) > 0 && levelOf(line) <= levelOf(lines[start]))
+  const text = (end < 0 ? rest : rest.slice(0, end)).join('\n').trim()
+  return text.length > 5000 ? `${text.slice(0, 5000)}...` : text || null
 }
 
 export async function packFolder(folder) {

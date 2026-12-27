@@ -6,11 +6,13 @@ const ID = /^(?!-)(?!.*--)[a-z0-9-]{3,40}(?<!-)$/
 const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
 const DEVICE = /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i
 const HOST = /^(\*|(\*\.)?[a-z0-9-]+(\.[a-z0-9-]+)*)$/
-const PHOTO = /^[\w-]+\.(png|jpe?g|webp)$/i
+const SCREENSHOT = /^[\w-]+\.(png|jpe?g|webp)$/i
 const FIXED = {
   notifications: 'normal',
   clipboard: 'normal',
   idle: 'normal',
+  features: 'normal',
+  'features-start': 'risky',
   secrets: 'normal',
   'steam-messages': 'risky',
   'steam-game-servers': 'normal',
@@ -36,8 +38,8 @@ const NORMAL_SERVICES = [
   'Video',
 ]
 
-// The names in a "photos" folder that are photos, in the order they're shown.
-export const photosIn = names => names.filter(name => PHOTO.test(name)).sort()
+// The names in a "screenshots" folder that are screenshots, in the order they're shown.
+export const screenshotsIn = names => names.filter(name => SCREENSHOT.test(name)).sort()
 
 export const isId = value => typeof value === 'string' && ID.test(value)
 export const isVersion = value => typeof value === 'string' && VERSION.test(value)
@@ -62,7 +64,9 @@ export function riskOf(permission) {
     permission.slice(permission.indexOf(':') + 1),
   ]
   if (kind === 'net') return HOST.test(value) ? 'normal' : null
-  if (kind !== 'steam' || value.toLowerCase() === 'twofactor') return null
+  if (kind !== 'steam' || value.toLowerCase().startsWith('twofactor')) return null
+  // Only a service that's harmless to read has changing things as a separate permission.
+  if (value.endsWith(':write')) return NORMAL_SERVICES.includes(value.slice(0, -6)) ? 'risky' : null
   if (value !== '*' && !/^[A-Za-z0-9]+$/.test(value)) return null
   return NORMAL_SERVICES.includes(value) ? 'normal' : 'risky'
 }

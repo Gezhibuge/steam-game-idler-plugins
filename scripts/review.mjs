@@ -8,7 +8,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fetchSource, readEntry, sourceLink } from './lib/entry.mjs'
 import { readList } from './lib/list.mjs'
-import { compareVersions, findProblems, photosIn, riskOf } from './lib/manifest.mjs'
+import { compareVersions, findProblems, screenshotsIn, riskOf } from './lib/manifest.mjs'
 import { readZip } from './lib/zip.mjs'
 
 const [, , id, built, publishedIn] = process.argv
@@ -32,15 +32,15 @@ if (published && compareVersions(entry.version, published.version) <= 0)
 
 const work = fs.mkdtempSync(path.join(fs.realpathSync(process.env.RUNNER_TEMP ?? '.'), 'review-'))
 const { top, commit } = fetchSource(entry, path.join(work, 'source'))
-const photos = fs.existsSync(path.join(top, 'photos'))
-  ? photosIn(fs.readdirSync(path.join(top, 'photos')))
+const screenshots = fs.existsSync(path.join(top, 'screenshots'))
+  ? screenshotsIn(fs.readdirSync(path.join(top, 'screenshots')))
   : []
-if ((manifest.pages ?? []).length > 0 && photos.length === 0)
-  problems.push('a plugin with a page needs 1 to 5 photos of it, in a "photos" folder.')
-if (photos.length > 5) problems.push('a plugin can have up to 5 photos.')
-for (const name of photos)
-  if (fs.statSync(path.join(top, 'photos', name)).size > 10 * 1024 * 1024)
-    problems.push(`photos/${name} is larger than 10 MB.`)
+if ((manifest.pages ?? []).length > 0 && screenshots.length === 0)
+  problems.push('a plugin with a page needs 1 to 5 screenshots of it, in a "screenshots" folder.')
+if (screenshots.length > 5) problems.push('a plugin can have up to 5 screenshots.')
+for (const name of screenshots)
+  if (fs.statSync(path.join(top, 'screenshots', name)).size > 10 * 1024 * 1024)
+    problems.push(`screenshots/${name} is larger than 10 MB.`)
 
 // Things worth a look, not proof of anything.
 const LOOK_FOR = [
@@ -57,10 +57,16 @@ const LOOK_FOR = [
     /google-analytics|googletagmanager|mixpanel|segment\.(io|com)|posthog|sentry\.io/i,
     'may be tracking',
   ],
-  [/doubleclick|adsbygoogle|adnxs|popads/i, 'may show ads'],
+  [/doubleclick\.net|adsbygoogle|adnxs|popads/i, 'may show ads'],
 ]
 const notes = []
 const hosts = new Set()
+if (zip.length > 10 * 1024 * 1024) notes.push('It is larger than 10 MB. Make sure it needs to be')
+if (manifest.permissions?.includes('features-start')) {
+  notes.push(
+    "**It can start SGI's own features.** Only approve it if it does so when the user asks, never by itself",
+  )
+}
 for (const [name, contents] of Object.entries(files)) {
   if (!/\.(m?js|html|css|json)$/.test(name)) continue
   const text = contents.toString('utf8')

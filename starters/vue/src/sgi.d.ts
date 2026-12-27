@@ -1,0 +1,250 @@
+// What `sgi` can do, so your editor can complete and check it. Not part of the finished plugin.
+// Full guides: https://steamgameidler.com/docs/plugins
+
+declare const sgi: Sgi
+
+interface Sgi {
+  id: string
+  version: string
+  appVersion: string
+  platform: 'windows' | 'linux' | 'macos'
+  /** Null for a plugin with "scope": "app". */
+  account: { steamId: string } | null
+
+  /** Listens for an event. Returns a function that stops listening. */
+  on(event: 'settings-changed', listener: (settings: Record<string, any>) => void): () => void
+  /** Background only. The user stopped this plugin's games from the Idling page. */
+  on(event: 'idle-stopped', listener: () => void): () => void
+  /** Background only. */
+  on(
+    event: 'steam-notification',
+    listener: (event: SteamMessage & { method: string }) => void,
+  ): () => void
+  /** Background only. */
+  on(
+    event: 'steam-message',
+    listener: (event: SteamMessage & { msgType: number }) => void,
+  ): () => void
+  /** Background only. */
+  on(
+    event: 'steam-game-message',
+    listener: (event: SteamMessage & { appId: number; msgType: number }) => void,
+  ): () => void
+  /** Pages only. */
+  on(event: 'theme-changed', listener: (theme: SgiTheme) => void): () => void
+  /** Pages only: whatever the background script sent with `sgi.ui.send`. */
+  on(event: string, listener: (data: any) => void): () => void
+
+  steam: {
+    /** Calls a service method, such as 'Player.GetOwnedGames#1'. Needs `steam:<Service>`, or
+     * `steam:<Service>:write` to change things with a service that's otherwise read-only. */
+    call(method: string, message?: object | Uint8Array, options?: SteamOptions): Promise<SteamReply>
+    /** Sends any other Steam message, by number. Needs `steam-messages`. */
+    send(
+      msgType: number,
+      message?: object | Uint8Array,
+      options?: SteamOptions,
+    ): Promise<SteamReply>
+    /** Sends a message to a game's servers while it's idling. Needs `steam-game-servers`. */
+    sendToGame(
+      appId: number,
+      msgType: number,
+      message?: object | Uint8Array,
+      options?: SteamOptions,
+    ): Promise<SteamReply>
+    /** Chooses what to hear from Steam. Replaces the previous choice. */
+    listen(what: { notifications?: string[]; messages?: number[]; games?: number[] }): Promise<void>
+    /** Like fetch, for Steam's website and Web API, signed in as the user. */
+    fetch(url: string | URL, options?: SgiFetchOptions): Promise<SgiResponse>
+  }
+
+  /** Needs `net:<host>`. */
+  fetch(url: string | URL, options?: SgiFetchOptions): Promise<SgiResponse>
+
+  games: {
+    /** The account's games, without hidden ones. Needs `steam:Player`. */
+    list(): Promise<{ appId: number; name: string; playtimeMinutes: number; lastPlayed: number }[]>
+  }
+
+  idle: {
+    /** Starts idling a game, or a list of them. Needs `idle`, like all but `get`. */
+    add(games: SgiIdleGame | SgiIdleGame[]): Promise<SgiIdling>
+    /** Stops idling a game, or a list of them. */
+    remove(appIds: number | number[]): Promise<SgiIdling>
+    /** Replaces this plugin's whole list. */
+    set(games: SgiIdleGame[]): Promise<SgiIdling>
+    get(): Promise<SgiIdling>
+    stop(): Promise<SgiIdling>
+  }
+
+  /** SGI's own features. Needs `features`, and `features-start` for `start`. */
+  features: {
+    get(): Promise<SgiFeatures>
+    stop(feature: keyof SgiFeatures): Promise<void>
+    /** The same as the user pressing Start, with the same limits. */
+    start(feature: keyof SgiFeatures): Promise<void>
+  }
+
+  storage: {
+    get<T = any>(key: string, fallback?: T): Promise<T>
+    set(key: string, value: unknown): Promise<void>
+    remove(key: string): Promise<void>
+    keys(prefix?: string): Promise<string[]>
+  }
+
+  settings: {
+    get(key: string): Promise<any>
+    all(): Promise<Record<string, any>>
+    set(key: string, value: unknown): Promise<void>
+  }
+
+  /** The system's secure storage, for tokens and keys. Needs `secrets`. */
+  secrets: {
+    get(key: string): Promise<string | null>
+    set(key: string, value: string): Promise<void>
+    remove(key: string): Promise<void>
+  }
+
+  files: {
+    /** Asks the user to pick. Empty if they cancelled. */
+    pick(options?: {
+      folder?: boolean
+      multiple?: boolean
+      write?: boolean
+      extensions?: string[]
+    }): Promise<SgiFile[]>
+    /** Everything picked before and not forgotten. */
+    picked(): Promise<SgiFile[]>
+    forget(file: SgiFile): Promise<void>
+    list(folder: SgiFile, path?: string): Promise<{ name: string; folder: boolean; size: number }[]>
+    read(file: SgiFile, path?: string): Promise<Uint8Array>
+    readText(file: SgiFile, path?: string): Promise<string>
+    write(file: SgiFile, data: string | Uint8Array | ArrayBuffer, path?: string): Promise<void>
+    remove(folder: SgiFile, path: string): Promise<void>
+    /** Asks where to save. False if the user cancelled. */
+    saveAs(name: string, data: string | Uint8Array | ArrayBuffer): Promise<boolean>
+  }
+
+  /** Needs `clipboard`. */
+  clipboard: { read(): Promise<string>; write(text: string): Promise<void> }
+
+  /** Needs `notifications`. */
+  notify(title: string, body?: string): Promise<void>
+
+  /** Opens an https link in the user's browser. */
+  openLink(url: string | URL): Promise<void>
+
+  /** Background only. */
+  ui: {
+    /** Answers `sgi.background.call(name, data)` from a page. */
+    handle(name: string, handler: (data: any) => unknown): void
+    /** Sends an event to the plugin's open pages. */
+    send(event: string, data?: unknown): Promise<void>
+    /** The number beside the plugin in the sidebar. 0 hides it. */
+    setBadge(count: number): Promise<void>
+    /** The dot that shows it's doing something. */
+    setRunning(running: boolean): Promise<void>
+    /** One line under the plugin's name on the Plugins page. */
+    setStatus(text: string | null): Promise<void>
+  }
+
+  /** Background only. A raw connection. Needs `net:<host>`. */
+  connect(options: { host: string; port: number; type?: 'tcp' | 'tls' | 'udp' }): Promise<{
+    ondata: ((data: Uint8Array) => void) | null
+    onclose: ((error?: string) => void) | null
+    write(data: string | Uint8Array | ArrayBuffer): Promise<void>
+    close(): Promise<void>
+  }>
+
+  /** Pages only. Asks the background script, which answers with `sgi.ui.handle`. */
+  background: { call<T = any>(name: string, data?: unknown): Promise<T> }
+  /** Pages only. Resolves once `sgi.account`, `sgi.theme` and the rest are filled in. */
+  ready: Promise<Sgi>
+  /** Pages only. */
+  theme: SgiTheme
+}
+
+interface SgiTheme {
+  scheme: 'light' | 'dark'
+  variables: Record<string, string>
+}
+
+interface SgiIdleGame {
+  appId: number
+  name: string
+}
+
+interface SgiIdling {
+  /** App ids this plugin asked for. */
+  mine: number[]
+  /** App ids that are really idling, for the whole account. */
+  idling: number[]
+}
+
+interface SgiFeatures {
+  cardFarming: {
+    running: boolean
+    /** Unix milliseconds, 0 if it isn't running. */
+    startedAt: number
+    cardsDropped: number
+    games: { appId: number; name: string; dropsLeft: number }[]
+    /** How many more games are in line. */
+    waiting: number
+  }
+  achievementUnlocker: {
+    running: boolean
+    startedAt: number
+    unlocked: number
+    games: { appId: number; name: string; achievementsLeft: number }[]
+    waiting: number
+  }
+  autoIdle: { running: boolean; games: number[] }
+}
+
+interface SgiFile {
+  id: string
+  name: string
+  folder: boolean
+  write: boolean
+}
+
+interface SteamMessage {
+  /** The message as an object, if SGI has a definition of it. */
+  message?: any
+  /** The same thing as bytes. */
+  body: Uint8Array
+}
+
+interface SteamReply extends SteamMessage {
+  /** 1 is success. */
+  eResult: number
+}
+
+interface SteamOptions {
+  /** How long to wait for a reply. 10 seconds unless you change it, 2 minutes at most. */
+  timeoutMs?: number
+  /** False to send without waiting for a reply. */
+  awaitReply?: boolean
+  isProto?: boolean
+  requestType?: [number: number, name: string, type: string][]
+  replyType?: [number: number, name: string, type: string][]
+}
+
+interface SgiFetchOptions {
+  method?: string
+  headers?: Record<string, string>
+  body?: string | URLSearchParams | Uint8Array | ArrayBuffer
+  /** 30 seconds unless you change it, 2 minutes at most. */
+  timeoutMs?: number
+}
+
+interface SgiResponse {
+  ok: boolean
+  status: number
+  url: string
+  headers: Headers
+  json(): Promise<any>
+  text(): Promise<string>
+  bytes(): Promise<Uint8Array>
+  arrayBuffer(): Promise<ArrayBuffer>
+}
