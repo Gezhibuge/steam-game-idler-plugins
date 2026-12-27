@@ -3,11 +3,13 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
+import { commentFor } from './lib/comment.mjs'
 import { changesFor } from './lib/pack.mjs'
 import { HERE, parseEntry } from './lib/entry.mjs'
 import { compareVersions, findProblems, isSafePath, riskOf } from './lib/manifest.mjs'
 import { makeKeyPair, publicKeyOf, sign, verify } from './lib/minisign.mjs'
 import { withPlugins } from './lib/readme.mjs'
+import { describe, plain } from './lib/report.mjs'
 import { readZip, writeZip } from './lib/zip.mjs'
 
 const files = (changes = {}) => ({
@@ -66,6 +68,10 @@ test('bad manifests are caught', () => {
     { pages: [{ id: 'settings', title: 'S', file: 'icon.svg' }] },
     { settings: [{ key: 'a', title: 'A', type: 'number', default: 0, min: 1 }] },
     { icon: { symbol: 'icon.svg', color: 'red' } },
+    { permissions: ['net:api.steamgameidler.com'] },
+    { translations: { German: {} } },
+    { translations: { de: { pages: { chat: 'x'.repeat(25) } } } },
+    { translations: { de: null } },
   ]) {
     assert.notDeepEqual(findProblems(files(change)), [], JSON.stringify(change))
   }
@@ -167,7 +173,10 @@ test('the list in the README', () => {
 
   const both = withPlugins(readme, [plugin('zeta'), plugin('alpha'), mine])
   assert.ok(both.indexOf('[alpha]') < both.indexOf('[zeta]'))
-  assert.match(both, /\*\*\[alpha\]\(https:\/\/github\.com\/someone\/alpha\/tree\/abc\)\*\* by Someone - /)
+  assert.match(
+    both,
+    /\*\*\[alpha\]\(https:\/\/github\.com\/someone\/alpha\/tree\/abc\)\*\* by Someone - /,
+  )
   assert.doesNotMatch(both, /Nothing here yet/)
 
   const windows = withPlugins(readme.replaceAll('\n', '\r\n'), [mine])
@@ -179,10 +188,70 @@ test('a plugin only gets plain text into the README', () => {
   const markers = fs.readFileSync('README.md', 'utf8').match(/<!-- plugins:\w+.*?-->/g)
   const nasty = '](https://evil.example) <img src=x> ![a](b)\n# Big\n<!-- plugins:end -->'
   const list = withPlugins(markers.join('\n'), [
-    { id: 'abc', name: nasty, author: nasty, description: nasty, official: false, source: 'https://github.com/a/b' },
+    {
+      id: 'abc',
+      name: nasty,
+      author: nasty,
+      description: nasty,
+      official: false,
+      source: 'https://github.com/a/b',
+    },
   ])
   const line = list.split('\n').find(line => line.startsWith('* '))
   assert.equal(line.match(/\]\(/g).length, 1)
   assert.doesNotMatch(line, /[<>!]/)
   assert.equal(list.split(markers[1]).length, 2)
+})
+
+test('translations can leave things out', () => {
+  const translations = {
+    de: { settings: { a: { description: 'b' } } },
+    'pt-BR': { description: 'c' },
+  }
+  assert.deepEqual(findProblems(files({ translations })), [])
+})
+
+test('a comment says what to fix', () => {
+  const runUrl = 'https://github.com/x/y/actions/runs/1'
+  const report = { id: 'steam-chat', name: 'Steam Chat', version: '1.0.0', problems: [] }
+  const one = { files: ['plugins/steam-chat.json'], reports: [report], passed: true, runUrl }
+  assert.match(commentFor(one), /checks passed/)
+  const failed = { ...one, passed: false, reports: [{ ...report, problems: ['icon is missing.'] }] }
+  assert.match(commentFor(failed), /❌ Steam Chat 1\.0\.0[^]*- Icon is missing\./)
+  assert.match(commentFor({ ...one, passed: false, reports: [] }), /went wrong in the check/)
+  const misplaced = ['plugins/chat/manifest.json']
+  assert.match(commentFor({ ...one, passed: false, files: misplaced }), /in the wrong place/)
+  assert.equal(commentFor({ ...one, files: ['README.md'] }), null)
+})
+
+test('a pull request that changes the check gets no result from it', () => {
+  const files = ['plugins/a-b.json', 'scripts/review.mjs']
+  const comment = commentFor({ files, reports: [], passed: true, runUrl: 'https://x' })
+  assert.doesNotMatch(comment, /checks passed/)
+})
+
+test("a plugin's text can't do anything in a comment", () => {
+  const text = plain('![x](https://evil.example) @everyone <img src=x>\n# Approved')
+  assert.doesNotMatch(text, /(^|[^\\])[![<#]|@e|https:\/\/|\n/)
+})
+
+test('nothing in a report can act as Markdown', () => {
+  const evil = '`](https://evil.example) ![x](https://evil.example) </details> @everyone'
+  const text = describe({
+    id: 'a-b',
+    name: evil,
+    version: '1.0.0',
+    author: evil,
+    problems: [],
+    source: 'https://evil.example/x',
+    permissions: [{ name: evil, risk: 'normal' }],
+    notes: [evil],
+    hosts: [evil],
+    files: [{ name: evil, size: 1 }],
+    size: 1,
+    sha256: 'x',
+  })
+  const outsideCode = text.replaceAll('\\`', '').replace(/`[^`]*`/g, '')
+  assert.doesNotMatch(outsideCode, /[^\\]\]\(https:\/\/evil|@e|https:\/\/evil/)
+  assert.equal(outsideCode.match(/(?<!\\)<\/details/g).length, 1)
 })

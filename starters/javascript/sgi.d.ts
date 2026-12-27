@@ -8,10 +8,13 @@ interface Sgi {
   version: string
   appVersion: string
   platform: 'windows' | 'linux' | 'macos'
+  /** SGI's language, such as 'en-US' or 'de-DE'. */
+  language: string
   /** Null for a plugin with "scope": "app". */
   account: { steamId: string } | null
 
   /** Listens for an event. Returns a function that stops listening. */
+  on(event: 'language-changed', listener: (language: string) => void): () => void
   on(event: 'settings-changed', listener: (settings: Record<string, any>) => void): () => void
   /** Background only. The user stopped this plugin's games from the Idling page. */
   on(event: 'idle-stopped', listener: () => void): () => void
@@ -54,6 +57,19 @@ interface Sgi {
     ): Promise<SteamReply>
     /** Chooses what to hear from Steam. Replaces the previous choice. */
     listen(what: { notifications?: string[]; messages?: number[]; games?: number[] }): Promise<void>
+    /** Reads a message that arrived as bytes, such as a game server's. `type` describes it, or is the
+     * name of one SGI knows. */
+    decode(
+      bytes: Uint8Array,
+      type: string | SteamField[],
+      types?: Record<string, SteamField[]>,
+    ): Promise<any>
+    /** The other way around. */
+    encode(
+      message: object,
+      type: string | SteamField[],
+      types?: Record<string, SteamField[]>,
+    ): Promise<Uint8Array>
     /** Like fetch, for Steam's website and Web API, signed in as the user. */
     fetch(url: string | URL, options?: SgiFetchOptions): Promise<SgiResponse>
   }
@@ -236,14 +252,19 @@ interface SteamReply extends SteamMessage {
   eResult: number
 }
 
+/** Such as [1, 'appid', 'uint32'], [2, 'tags', 'repeated string'] or [3, 'item', '.Item']. */
+type SteamField = [number: number, name: string, type: string]
+
 interface SteamOptions {
   /** How long to wait for a reply. 10 seconds unless you change it, 2 minutes at most. */
   timeoutMs?: number
   /** False to send without waiting for a reply. */
   awaitReply?: boolean
   isProto?: boolean
-  requestType?: [number: number, name: string, type: string][]
-  replyType?: [number: number, name: string, type: string][]
+  requestType?: SteamField[]
+  replyType?: SteamField[]
+  /** Messages those two mention that SGI doesn't know, by name. */
+  types?: Record<string, SteamField[]>
 }
 
 interface SgiFetchOptions {

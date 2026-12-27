@@ -13,6 +13,8 @@ if (mode === 'since') {
   const changed = execFileSync('git', ['diff', '--name-only', '--diff-filter=d', `${value}...HEAD`])
     .toString()
     .split('\n')
+  const misplaced = changed.find(file => file.startsWith('plugins/') && !idOf(file))
+  if (misplaced) throw new Error(`${misplaced} has to be named plugins/<id>.json.`)
   // A change to a plugin kept here counts too, even if its version was forgotten: the check says so.
   const here = changed
     .map(file => /^official\/([^/]+)\//.exec(file)?.[1])

@@ -55,6 +55,9 @@ export const isSafePath = path =>
   path.length <= 200 &&
   path.split('/').every(part => /^(?!\.)[A-Za-z0-9._-]+(?<!\.)$/.test(part) && !DEVICE.test(part))
 
+// SGI's own services, which no plugin can reach.
+const isOwnHost = host => /(^|\.)(steamgameidler\.com|apibase\.vercel\.app)$/.test(host)
+
 // 'normal', 'risky' or 'dangerous', or null for one SGI doesn't have.
 export function riskOf(permission) {
   if (typeof permission !== 'string') return null
@@ -63,7 +66,7 @@ export function riskOf(permission) {
     permission.slice(0, permission.indexOf(':')),
     permission.slice(permission.indexOf(':') + 1),
   ]
-  if (kind === 'net') return HOST.test(value) ? 'normal' : null
+  if (kind === 'net') return HOST.test(value) && !isOwnHost(value) ? 'normal' : null
   if (kind !== 'steam' || value.toLowerCase().startsWith('twofactor')) return null
   // Only a service that's harmless to read has changing things as a separate permission.
   if (value.endsWith(':write')) return NORMAL_SERVICES.includes(value.slice(0, -6)) ? 'risky' : null
@@ -153,6 +156,28 @@ export function findProblems(files) {
   }
   for (const permission of manifest.permissions ?? []) {
     check(riskOf(permission) !== null, `SGI has no "${permission}" permission.`)
+  }
+  for (const [language, text] of Object.entries(manifest.translations ?? {})) {
+    if (typeof text !== 'object' || text === null) {
+      problems.push(`translations: "${language}" must be an object.`)
+      continue
+    }
+    const fits = (values, max) =>
+      Object.values(values ?? {}).every(value => value === undefined || isLabel(value, max))
+    const settingsText = Object.values(text.settings ?? {})
+    check(
+      /^[a-z]{2,3}(-[A-Z]{2})?$/.test(language),
+      `translations: "${language}" must be a language code like "de" or "de-DE".`,
+    )
+    check(
+      fits({ description: text.description }, 300) &&
+        fits(text.pages, 24) &&
+        fits(
+          settingsText.map(setting => setting?.title),
+          80,
+        ),
+      `translations: "${language}" has text that's empty or longer than what it replaces can be.`,
+    )
   }
   const icon = manifest.icon ?? {}
   check(

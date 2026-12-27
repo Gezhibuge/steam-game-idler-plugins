@@ -127,6 +127,30 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
+  # Keeps a copy of the list and its files on R2, which SGI uses when GitHub can't be reached. It compares
+  # the two each time, so it also catches up on anything an earlier run missed.
+  mirror:
+    needs: sign
+    if: always() && needs.sign.result == 'success'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: published
+          path: published
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/mirror.mjs published
+
   # Opens a pull request when the README's list is out of date, which is only when a plugin is added,
   # removed or described differently. Merging it is up to the maintainer.
   readme:

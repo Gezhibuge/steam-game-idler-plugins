@@ -1,0 +1,42 @@
+# Tells the author of a pull request what its check found.
+#
+# The check itself runs with no permissions, because it builds other people's code. This one may write
+# comments, so it runs apart from it: always the version of itself on `main`, never anything from the
+# pull request, and what the check left behind is only read as text.
+name: Comment on pull requests
+
+on:
+  workflow_run:
+    workflows: [Check plugins]
+    types: [completed]
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: write
+
+concurrency:
+  group: comment-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
+
+jobs:
+  comment:
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion != 'cancelled'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: report-*
+          path: reports
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/comment.mjs reports

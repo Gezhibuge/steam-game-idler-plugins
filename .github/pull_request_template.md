@@ -12,6 +12,7 @@
 ### Checklist
 - [ ] I've tested this version in SGI, and fixed any bugs I know about
 - [ ] It only asks for permissions this version needs
+- [ ] Issues are turned on in its repository, so people can report problems there
 - [ ] All of its code is public and readable, including anything it's built from
 - [ ] It follows [what gets approved](https://steamgameidler.com/docs/plugins/submitting#what-gets-approved): no ads, tracking or crypto mining, and nothing SGI Pro charges for
 - [ ] I'm allowed to share it, and I agree that SGI can build it, publish it and keep a public copy of its source

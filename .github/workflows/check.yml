@@ -1,4 +1,5 @@
-# Builds and checks the plugins a pull request adds or updates. The report is on the run's summary page.
+# Builds and checks the plugins a pull request adds or updates. The report is on the run's summary page,
+# and comment.yml tells the author what has to be fixed.
 #
 # Runs on `pull_request`, never `pull_request_target`: this runs other people's code, so it must stay
 # without secrets and without permission to change anything.
@@ -55,6 +56,7 @@ jobs:
           ID: ${{ matrix.id }}
         run: node scripts/build.mjs "$ID" built
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: build-${{ matrix.id }}
           path: built
@@ -63,6 +65,8 @@ jobs:
   # Apart from the build, which may have run the developer's code and could have changed anything there.
   review:
     needs: [find, build]
+    # Also when a build failed, to say why.
+    if: ${{ !cancelled() && needs.find.result == 'success' && needs.find.outputs.ids != '[]' }}
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -87,4 +91,14 @@ jobs:
       - env:
           ID: ${{ matrix.id }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          GH_TOKEN: ${{ github.token }}
+          REPORT_TO: report.json
         run: node scripts/review.mjs "$ID" built published
+      # comment.yml puts it on the pull request.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: report-${{ matrix.id }}
+          path: report.json
+          if-no-files-found: ignore
+          retention-days: 14
