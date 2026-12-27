@@ -7,6 +7,7 @@ import { changesFor } from './lib/pack.mjs'
 import { HERE, parseEntry } from './lib/entry.mjs'
 import { compareVersions, findProblems, isSafePath, riskOf } from './lib/manifest.mjs'
 import { makeKeyPair, publicKeyOf, sign, verify } from './lib/minisign.mjs'
+import { withPlugins } from './lib/readme.mjs'
 import { readZip, writeZip } from './lib/zip.mjs'
 
 const files = (changes = {}) => ({
@@ -142,4 +143,46 @@ test('only a full commit of a GitHub repository is accepted', () => {
   ]) {
     assert.throws(() => parse(change), undefined, JSON.stringify(change))
   }
+})
+
+test('the list in the README', () => {
+  const plugin = (id, changes) => ({
+    id,
+    name: id,
+    author: 'Someone',
+    description: 'Does a thing.',
+    official: false,
+    source: `https://github.com/someone/${id}/tree/abc`,
+    ...changes,
+  })
+  const markers = fs.readFileSync('README.md', 'utf8').match(/<!-- plugins:\w+.*?-->/g)
+  const readme = `# Top\n\n${markers[0]}\nold\n${markers[1]}\n\nBottom\n`
+  const mine = plugin('steam-chat', { name: 'Steam Chat', official: true })
+
+  const first = withPlugins(readme, [mine])
+  assert.match(first, /\* \*\*\[Steam Chat\]\(\.\/official\/steam-chat\)\*\* - Does a thing$/m)
+  assert.match(first, /Nothing here yet/)
+  assert.ok(first.startsWith('# Top\n') && first.endsWith('\n\nBottom\n') && !first.includes('old'))
+  assert.equal(withPlugins(first, [mine]), first, 'doing it again changes nothing')
+
+  const both = withPlugins(readme, [plugin('zeta'), plugin('alpha'), mine])
+  assert.ok(both.indexOf('[alpha]') < both.indexOf('[zeta]'))
+  assert.match(both, /\*\*\[alpha\]\(https:\/\/github\.com\/someone\/alpha\/tree\/abc\)\*\* by Someone - /)
+  assert.doesNotMatch(both, /Nothing here yet/)
+
+  const windows = withPlugins(readme.replaceAll('\n', '\r\n'), [mine])
+  assert.doesNotMatch(windows, /[^\r]\n/)
+  assert.throws(() => withPlugins('no markers', [mine]))
+})
+
+test('a plugin only gets plain text into the README', () => {
+  const markers = fs.readFileSync('README.md', 'utf8').match(/<!-- plugins:\w+.*?-->/g)
+  const nasty = '](https://evil.example) <img src=x> ![a](b)\n# Big\n<!-- plugins:end -->'
+  const list = withPlugins(markers.join('\n'), [
+    { id: 'abc', name: nasty, author: nasty, description: nasty, official: false, source: 'https://github.com/a/b' },
+  ])
+  const line = list.split('\n').find(line => line.startsWith('* '))
+  assert.equal(line.match(/\]\(/g).length, 1)
+  assert.doesNotMatch(line, /[<>!]/)
+  assert.equal(list.split(markers[1]).length, 2)
 })

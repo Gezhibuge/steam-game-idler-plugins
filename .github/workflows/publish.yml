@@ -126,3 +126,46 @@ jobs:
           git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" published
         env:
           GH_TOKEN: ${{ github.token }}
+
+  # Opens a pull request when the README's list is out of date, which is only when a plugin is added,
+  # removed or described differently. Merging it is up to the maintainer.
+  readme:
+    needs: sign
+    if: always() && needs.sign.result == 'success'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/checkout@v4
+        with:
+          ref: published
+          path: published
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scripts/readme.mjs published
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet README.md; then
+            echo 'The list is up to date.'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -q -c readme-plugins
+          git commit -q -m 'docs: update the list of plugins' README.md
+          git push -q --force origin readme-plugins
+          if [ -n "$(gh pr list --head readme-plugins --state open --json number --jq '.[].number')" ]; then
+            echo 'The open pull request was updated.'
+            exit 0
+          fi
+          # The plugins are published by now, so this mustn't look like that failed.
+          gh pr create --base main --head readme-plugins --title 'docs: update the list of plugins' \
+            --body 'The published plugins changed, so this updates the list in the README.' ||
+            echo "::warning::Couldn't open the pull request. Turn on Settings > Actions > General > Allow GitHub Actions to create and approve pull requests, or open it yourself: https://github.com/$GITHUB_REPOSITORY/compare/readme-plugins?expand=1"

@@ -35,12 +35,29 @@ My plugin should: [describe what you want it to do]
 
 # Submitting a Plugin
 
-The **[submission guide](https://steamgameidler.com/docs/plugins/submitting)** covers every step, as well as how to ensure you plugin gets approved.
+The **[submission guide](https://steamgameidler.com/docs/plugins/submitting)** covers every step, as well as how to ensure your plugin gets approved.
 
 * **Your code stays in your own repository**. It has to be public, and you only submit a link to it here
 * **Every version is reviewed and approved** before it can be installed by users, including updates, usually within a day. Complex plugins, or ones with risky permissions, can take longer
 * **Building, signing and hosting is done for you**, and SGI tells users when there's an update to your plugin
 * **Plugins have to be free of ads, tracking and crypto mining**, and can't offer **[SGI Pro](https://steamgameidler.com/pro)** features
+
+# Plugins
+
+<!-- plugins:start - written by scripts/readme.mjs, so changes here get replaced -->
+
+## Made by SGI
+
+* **[Discord Remote](./official/discord-remote)** - Control SGI from a Discord server, and see how your idling, card farming and achievements are going
+* **[Free Game Alerts](./official/free-game-alerts)** - See what Epic and GOG are giving away, and get a notification for each new game
+* **[Steam Chat](./official/steam-chat)** - Chat with Steam friends and groups, and reply automatically while you idle
+* **[Trade Manager](./official/trade-manager)** - Send and answer trade offers, spot bad ones, and swap spare trading cards
+
+## Made by the Community
+
+Nothing here yet. Yours could be the first, see [Building a Plugin](#building-a-plugin).
+
+<!-- plugins:end -->
 
 # Are Plugins Safe?
 
