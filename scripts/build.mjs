@@ -66,6 +66,9 @@ async function build() {
     // Set here so it's always the approved code, whatever the developer wrote.
     const manifest = { ...JSON.parse(files['manifest.json']), source: sourceLink(entry, commit) }
     files['manifest.json'] = Buffer.from(JSON.stringify(manifest, null, 2))
+    // This repository's own license lets anyone copy a plugin and change it, "pro" included.
+    if (manifest.pro && !fs.readdirSync(top).some(name => /^licen[cs]e(\.|$)/i.test(name)))
+      throw new Error('a PRO plugin needs a LICENSE file of its own.')
   }
   fs.mkdirSync(path.join(output, 'screenshots'), { recursive: true })
   fs.writeFileSync(path.join(output, 'plugin.zip'), writeZip(files))

@@ -7,7 +7,7 @@ import { writeZip } from './lib/zip.mjs'
 
 const [, , folder, output] = process.argv
 const files = await packFolder(folder)
-const problems = findProblems(files)
+const problems = findProblems(files, { isOurs: true })
 if (problems.length > 0) {
   console.error(`Fix these first:\n${problems.map(problem => `- ${problem}`).join('\n')}`)
   process.exit(1)

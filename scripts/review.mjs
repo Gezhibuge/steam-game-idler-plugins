@@ -30,7 +30,7 @@ if (fs.existsSync(buildProblem)) finish({ problems: [fs.readFileSync(buildProble
 const entry = readEntry(id)
 const zip = fs.readFileSync(path.join(built, 'plugin.zip'))
 const files = readZip(zip)
-const problems = findProblems(files)
+const problems = findProblems(files, { isOurs: entry.inHere })
 const manifest = files['manifest.json'] ? JSON.parse(files['manifest.json']) : {}
 const published = readList(publishedIn).find(plugin => plugin.id === id)
 
@@ -94,6 +94,7 @@ const LOOK_FOR = [
   [/doubleclick\.net|adsbygoogle|adnxs|popads/i, 'may show ads'],
 ]
 const notes = []
+if (manifest.pro) notes.push(`Only for people with PRO (${manifest.pro})`)
 if (!about)
   notes.push("GitHub didn't say whether the repository's issues are on. Check it yourself")
 if (about?.archived) notes.push('The repository is archived, so nobody can report problems there')
@@ -127,6 +128,10 @@ if (published && published.repo !== entry.repo)
 if (submitter && submitter.toLowerCase() !== owner.toLowerCase())
   warnings.push(
     `Sent by ${submitter}, but the repository belongs to ${owner}. Fine for an organisation or a helper, but check.`,
+  )
+if (published && !published.pro && manifest.pro)
+  warnings.push(
+    `This was for everyone and would now need PRO (${manifest.pro}). People without it keep the version they have, but can't update.`,
   )
 if (hasBuild)
   warnings.push(

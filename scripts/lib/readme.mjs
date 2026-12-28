@@ -10,8 +10,8 @@ const plain = text =>
     .trim()
     .replace(/[\\`*_{}[\]<>()#|~!&]/g, character => `&#${character.codePointAt(0)};`)
 
-const line = ({ name, author, description, official, source }) =>
-  `* **[${plain(name)}](${source})**${official ? '' : ` by ${plain(author)}`} - ${plain(description.replace(/\.\s*$/, ''))}`
+const line = ({ name, author, description, official, source, pro }) =>
+  `* **[${plain(name)}](${source})**${official ? '' : ` by ${plain(author)}`}${pro ? ` (PRO ${plain(pro)})` : ''} - ${plain(description.replace(/\.\s*$/, ''))}`
 
 // A plugin kept here links to its folder as it is now, instead of at one version.
 const linkOf = ({ id, official, source }) => (official ? `./official/${id}` : source)
@@ -29,7 +29,9 @@ export function pluginList(plugins) {
     '## Made by the Community',
     ...(community.length > 0
       ? community
-      : ['Nothing here yet. Yours could be the first, see [Building a Plugin](#building-a-plugin).']),
+      : [
+          'Nothing here yet. Yours could be the first, see [Building a Plugin](#building-a-plugin).',
+        ]),
   ]
     .join('\n')
     .replace(/^## .*$/gm, '\n$&\n')
@@ -39,7 +41,8 @@ export function pluginList(plugins) {
 export function withPlugins(readme, plugins) {
   const from = readme.indexOf(START)
   const to = readme.indexOf(END)
-  if (from < 0 || to < from) throw new Error('README.md has lost the markers its list goes between.')
+  if (from < 0 || to < from)
+    throw new Error('README.md has lost the markers its list goes between.')
   // Keeps the file's own line endings.
   const newline = readme.includes('\r\n') ? '\r\n' : '\n'
   const list = `${START}\n\n${pluginList(plugins)}\n\n`.replaceAll('\n', newline)

@@ -81,8 +81,9 @@ const isLabel = (value, max) =>
   // Includes the characters that reverse text, which can disguise a name.
   !/[\p{Cc}\u200e\u200f\u202a-\u202e\u2066-\u2069]/u.test(value)
 
-// Every problem found, so a developer can fix them all at once. Empty when it's fine.
-export function findProblems(files) {
+// Every problem found, so a developer can fix them all at once. Empty when it's fine. `isOurs` is for a
+// plugin kept in this repository.
+export function findProblems(files, { isOurs = false } = {}) {
   const problems = []
   const check = (ok, problem) => ok || problems.push(problem)
   for (const name of Object.keys(files))
@@ -121,6 +122,12 @@ export function findProblems(files) {
     manifest.scope === undefined || ['account', 'app'].includes(manifest.scope),
     '"scope" must be "account" or "app".',
   )
+  // The PRO plan it needs. SGI does the rest: it only installs and runs it for people who have that plan.
+  check(
+    [undefined, null, 'casual', 'gamer'].includes(manifest.pro),
+    '"pro" must be "casual" or "gamer".',
+  )
+  check(isOurs || !manifest.pro, 'only plugins made by SGI can use "pro".')
   const pages = manifest.pages ?? []
   const settings = manifest.settings ?? []
   check(manifest.background || pages.length > 0, 'a plugin needs a "background" script or a page.')

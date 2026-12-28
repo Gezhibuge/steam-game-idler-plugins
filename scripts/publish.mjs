@@ -32,7 +32,7 @@ for (const id of fs.existsSync(builds) ? fs.readdirSync(builds) : []) {
   // could be hidden in a zip.
   const files = readZip(fs.readFileSync(path.join(builds, id, 'plugin.zip')))
   const inner = writeZip(files)
-  const problems = findProblems(files)
+  const problems = findProblems(files, { isOurs: entry.inHere })
   const manifest = JSON.parse(files['manifest.json'] ?? '{}')
   if (manifest.id !== id || manifest.version !== entry.version)
     problems.push("its id or version isn't the approved one.")
@@ -87,6 +87,7 @@ for (const id of fs.existsSync(builds) ? fs.readdirSync(builds) : []) {
     changes: manifest.changes ?? changesFor(entry.version, top),
     version: entry.version,
     minAppVersion: manifest.minAppVersion ?? null,
+    pro: manifest.pro ?? null,
     permissions: manifest.permissions ?? [],
     icon: manifest.icon,
     iconUrl: `data:${iconType};base64,${files[iconFile].toString('base64')}`,

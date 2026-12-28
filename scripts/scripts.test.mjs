@@ -55,6 +55,15 @@ test('a signature only fits its own file, comment and key', () => {
 
 test('a good manifest has no problems', () => assert.deepEqual(findProblems(files()), []))
 
+test('only a plugin made by SGI can be for PRO, on a plan there is', () => {
+  const problems = (pro, isOurs) => findProblems(files({ pro }), { isOurs }).length
+  assert.equal(problems('casual', true), 0)
+  assert.equal(problems('gamer', true), 0)
+  assert.equal(problems(null, false), 0)
+  assert.notEqual(problems('platinum', true), 0)
+  assert.notEqual(problems('gamer', false), 0)
+})
+
 test('bad manifests are caught', () => {
   for (const change of [
     { id: '../evil' },
@@ -72,6 +81,7 @@ test('bad manifests are caught', () => {
     { translations: { German: {} } },
     { translations: { de: { pages: { chat: 'x'.repeat(25) } } } },
     { translations: { de: null } },
+    { pro: 'gamer' },
   ]) {
     assert.notDeepEqual(findProblems(files(change)), [], JSON.stringify(change))
   }
