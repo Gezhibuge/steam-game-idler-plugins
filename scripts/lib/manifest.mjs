@@ -56,7 +56,7 @@ export const isSafePath = path =>
   path.split('/').every(part => /^(?!\.)[A-Za-z0-9._-]+(?<!\.)$/.test(part) && !DEVICE.test(part))
 
 // SGI's own services, which no plugin can reach.
-const isOwnHost = host => /(^|\.)(steamgameidler\.com|apibase\.vercel\.app)$/.test(host)
+const isOwnHost = host => /(^|\.)(steamgameidler\.com|apibase\.vercel\.app|leaderboard\.cdn-steamgameidler\.com)$/.test(host)
 
 // 'normal', 'risky' or 'dangerous', or null for one SGI doesn't have.
 export function riskOf(permission) {
