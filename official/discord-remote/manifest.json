@@ -1,7 +1,7 @@
 {
   "id": "discord-remote",
   "name": "Discord Remote",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "Steam Game Idler",
   "description": "Control SGI from a Discord server, and see how your idling, card farming and achievements are going.",
   "icon": { "image": "icon.svg" },

@@ -16,6 +16,5 @@ article { display: flex; overflow: hidden; flex-direction: column; border-radius
 .left { color: var(--success); font-weight: 600; }
 .buttons { display: flex; gap: 8px; margin-top: 8px; }
 .buttons .sgi-button:first-child { flex: 1; }
-.tick svg { fill: none; stroke: currentcolor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .tick[aria-pressed='true'] { background: color-mix(in oklab, var(--success) 18%, transparent); color: var(--success); }
 .claimed :is(.picture, b, .facts) { opacity: 0.5; }

@@ -89,7 +89,7 @@ function draw(message, previous) {
   const isNewDay = !previous || dayOf(previous.at) !== dayOf(message.at)
   const isFirst =
     isNewDay || previous.from.steamId !== message.from.steamId || message.at - previous.at > TOGETHER
-  const reactButton = iconButton('mood-plus', 'React', () =>
+  const reactButton = iconButton('emoji-plus', 'React', () =>
     openPicker(reactButton, ({ emoticon }) => react(message, emoticon, true), { emoticonsOnly: true }),
   )
   const body = make('div.body', {}, ...parts(message.text).map(drawPart))

@@ -19,7 +19,7 @@ async function draw() {
   setCurrency(currency)
   show(
     ...history.map(offer => drawOffer({ ...offer, rating: null }, { status: OUTCOMES[offer.outcome], when: ago(offer.at) })),
-    history.length === 0 && empty('arrows-exchange', 'Offers you answer or cancel here show up in this list.'),
+    history.length === 0 && empty('exchange', 'Offers you answer or cancel here show up in this list.'),
   )
 }
 

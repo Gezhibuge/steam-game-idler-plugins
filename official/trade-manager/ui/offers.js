@@ -46,7 +46,7 @@ function draw(offer) {
       onSent: backToOffers,
     })
   })
-  const reminder = offer.give.length > 0 && make('span.quiet.reminder', {}, icon('device-mobile'), 'Confirm in the Steam app after accepting')
+  const reminder = offer.give.length > 0 && make('span.quiet.reminder', {}, icon('phone'), 'Confirm in the Steam app after accepting')
   return drawOffer(offer, { left: [decline, counter], right: [reminder, accept] })
 }
 
@@ -89,12 +89,12 @@ function drawAll({ received, problem, currency, automatic: settings }) {
           isEditing = true
           void offerTrade(backToOffers)
         },
-        { kind: 'primary', symbol: 'arrows-exchange' },
+        { kind: 'primary', symbol: 'exchange' },
       ),
     ),
     problem && make('p.sgi-notice.danger', {}, problem),
     ...received.map(draw),
-    received.length === 0 && !problem && empty('arrows-exchange', 'No offers waiting.'),
+    received.length === 0 && !problem && empty('exchange', 'No offers waiting.'),
   )
   page.scrollTop = top
 }

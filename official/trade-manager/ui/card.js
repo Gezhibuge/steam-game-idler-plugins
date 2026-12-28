@@ -7,7 +7,7 @@ const RATINGS = { good: ['success', 'Good for you'], careful: ['warning', 'Be ca
 
 /** Everything to watch out for, in one box. */
 export const warning = notes =>
-  make('div.sgi-notice.warning', {}, icon('alert-triangle'), make('div', {}, ...notes.map(note => make('p', {}, note))))
+  make('div.sgi-notice.warning', {}, icon('warning'), make('div', {}, ...notes.map(note => make('p', {}, note))))
 
 export function drawItem(item) {
   const price = item.value === null || item.value === undefined ? null : make('b', {}, money(item.value))
@@ -61,7 +61,7 @@ export function drawOffer(offer, { status, when = ago(offer.createdAt), left = [
       'div.sides',
       {},
       side('You give', offer.give, offer.giveTotal),
-      make('span.swap', {}, icon('arrows-exchange')),
+      make('span.swap', {}, icon('exchange')),
       side('You get', offer.get, offer.getTotal),
     ),
     offer.note && make('p.note', {}, offer.note),

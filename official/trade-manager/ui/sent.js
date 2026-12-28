@@ -21,7 +21,7 @@ function draw({ sent, problem, currency }) {
         },
       ),
     ),
-    sent.length === 0 && !problem && empty('arrows-exchange', 'None of your offers are waiting for an answer.'),
+    sent.length === 0 && !problem && empty('exchange', 'None of your offers are waiting for an answer.'),
   )
 }
 

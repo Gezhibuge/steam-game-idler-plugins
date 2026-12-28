@@ -157,7 +157,7 @@ export function openEditor({ person, counterTo, give = [], get = [], back, onBac
     )
 
   function drawSummary(giving, getting) {
-    summary.replaceChildren(listOf(sides.give, giving), icon('arrows-exchange'), listOf(sides.get, getting))
+    summary.replaceChildren(listOf(sides.give, giving), icon('exchange'), listOf(sides.get, getting))
   }
 
   const chosenIn = side => [...side.chosen.values()]
@@ -232,7 +232,7 @@ export function openEditor({ person, counterTo, give = [], get = [], back, onBac
       }
       swaps.disabled = false
     },
-    { symbol: 'arrows-shuffle' },
+    { symbol: 'shuffle' },
   )
 
   show(

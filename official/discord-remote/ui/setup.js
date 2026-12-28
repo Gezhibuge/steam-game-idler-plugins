@@ -42,7 +42,7 @@ export function drawSetup() {
       make('h1', {}, 'Control SGI from Discord'),
       make('p.quiet', {}, 'Start and stop your idling, card farming and achievements from your phone or any computer with Discord on it.'),
       preview(),
-      make('p.safe', {}, icon('shield-lock'), 'The bot is your own, and it only answers you.'),
+      make('p.safe', {}, icon('shield'), 'The bot is your own, and it only answers you.'),
     ),
     make(
       'section.sgi-card',
@@ -105,7 +105,7 @@ export const drawTrouble = ({ problem }) =>
   make(
     'div.single',
     {},
-    make('span.trouble', {}, icon('alert-triangle')),
+    make('span.trouble', {}, icon('warning')),
     make('div', {}, make('h1', {}, 'Discord isn\u2019t connected'), make('p.quiet', {}, problem)),
     make(
       'div.row',

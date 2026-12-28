@@ -41,7 +41,7 @@ function card(game, isFree) {
     title: game.claimed ? 'Claimed' : 'Mark as claimed',
     ariaLabel: 'Claimed',
     ariaPressed: String(game.claimed),
-    innerHTML: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5l10 -10" /></svg>',
+    innerHTML: '<i class="sgi-icon-check"></i>',
     onclick: () => sgi.background.call('claimed', { id: game.id, claimed: !game.claimed }),
   })
   const open = make(

@@ -11,7 +11,7 @@ const COMMANDS = [
   ['/idle start', 'Idle a game by name'],
   ['/idle stop', 'Stop one game, or everything started from Discord'],
 ]
-const SYMBOLS = { cardFarming: 'cards', achievementUnlocker: 'award', autoIdle: 'clock-play' }
+const SYMBOLS = { cardFarming: 'cards', achievementUnlocker: 'medal', autoIdle: 'hourglass' }
 const GAMES_SHOWN = 8
 
 const cover = ({ appId, name, ours }) => {
@@ -23,7 +23,7 @@ const cover = ({ appId, name, ours }) => {
 
 function nowCard({ idling, features }) {
   const ours = idling.filter(game => game.ours).length
-  const stop = button('Stop Discord\u2019s games', () => act(stop, () => sgi.background.call('stopAll')), { kind: 'small.danger', symbol: 'player-stop' })
+  const stop = button('Stop Discord\u2019s games', () => act(stop, () => sgi.background.call('stopAll')), { kind: 'small.danger', symbol: 'stop' })
   const hidden = idling.length - GAMES_SHOWN
   return make(
     'section.sgi-card',
@@ -90,7 +90,7 @@ export function drawBoard(state, onChangeServer) {
         make('h1', {}, bot?.name ?? 'Your bot'),
         make('p', {}, make(`span.dot${isReady ? '.on' : ''}`), isReady ? `Online in ${name}` : 'Connecting to Discord...'),
       ),
-      owner && make('span.only', { title: 'Nobody else can use its commands, even in the same server' }, icon('shield-lock'), `Only answers ${owner.name}`),
+      owner && make('span.only', { title: 'Nobody else can use its commands, even in the same server' }, icon('shield'), `Only answers ${owner.name}`),
       servers.length > 1 && button('Change server', onChangeServer),
       button('Disconnect', () => sgi.background.call('forget'), { kind: 'danger' }),
     ),

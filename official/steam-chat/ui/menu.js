@@ -36,13 +36,13 @@ $('menu').onkeydown = event => {
 }
 
 const toWindow = (chat, title) => [
-  'external-link',
+  'external',
   'Open in a window',
   () => sgi.windows.open({ id: chat, title, page: 'chat', data: { chat }, width: 420, height: 600 }),
 ]
 const shared = item => [
   item.favorite
-    ? ['star-off', 'Remove from favorites', () => background.call('favorite', { id: item.id, on: false })]
+    ? ['star-empty', 'Remove from favorites', () => background.call('favorite', { id: item.id, on: false })]
     : ['star', 'Add to favorites', () => background.call('favorite', { id: item.id, on: true })],
   item.muted
     ? ['bell', 'Unmute', () => background.call('mute', { id: item.id, on: false })]
@@ -56,7 +56,7 @@ export const openTrade = friend => {
 
 export const friendMenu = friend => [
   ['user', 'View profile', () => sgi.openLink(`https://steamcommunity.com/profiles/${friend.steamId}`)],
-  ['arrows-exchange', 'Send a trade', () => openTrade(friend)],
+  ['exchange', 'Send a trade', () => openTrade(friend)],
   !sgi.window && toWindow(friend.id, nameOf(friend)),
   null,
   ...shared(friend),
@@ -88,7 +88,7 @@ export const groupMenu = (group, chat = group.mainRoom) =>
     ...shared(group),
     null,
     [
-      'logout',
+      'sign-out',
       'Leave group',
       () =>
         confirm(`Leave ${group.name}?`, 'You\u2019ll need an invite to come back.', 'Leave', () =>

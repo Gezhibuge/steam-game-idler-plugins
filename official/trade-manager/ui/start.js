@@ -46,7 +46,7 @@ export async function offerTrade(onClose) {
         ),
       ),
       ...(isLink ? [button('Open this trade link', () => open('link', text), { kind: 'primary' })] : []),
-      ...(!isLink && found.length === 0 ? [empty('arrows-exchange', nobody)] : []),
+      ...(!isLink && found.length === 0 ? [empty('exchange', nobody)] : []),
     )
   }
   field.oninput = draw

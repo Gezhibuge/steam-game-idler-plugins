@@ -22,7 +22,7 @@ export function make(what, props = {}, ...children) {
 export const button = (text, onclick, { kind = '', symbol } = {}) =>
   make(`button.sgi-button${kind && `.${kind}`}`, { onclick }, symbol && icon(symbol), text)
 
-export const link = (text, url) => make('button.link', { onclick: () => sgi.openLink(url) }, text, icon('external-link'))
+export const link = (text, url) => make('button.link', { onclick: () => sgi.openLink(url) }, text, icon('external'))
 
 /** Runs something with its button off, and says under it if it fails. */
 export async function act(control, work) {

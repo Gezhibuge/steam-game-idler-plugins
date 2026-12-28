@@ -38,7 +38,7 @@ function drawHeader() {
   const item = friend ?? group
   if (!item) return
   const members = membersTotal > 0 ? `${group?.active ?? 0} of ${membersTotal} in chat` : `${group?.active ?? 0} in chat`
-  const more = iconButton('dots-vertical', 'More', () => {
+  const more = iconButton('dots', 'More', () => {
     const at = more.getBoundingClientRect()
     openMenu(at.right, at.bottom + 6, friend ? friendMenu(friend) : groupMenu(group, current))
   })
@@ -60,9 +60,9 @@ function drawHeader() {
       make(`span${friend?.playing ? '.playing' : ''}`, {}, friend ? statusOf(friend) : members),
     ),
     rooms,
-    friend && iconButton('arrows-exchange', 'Send a trade', () => attempt(() => openTrade(friend))),
+    friend && iconButton('exchange', 'Send a trade', () => attempt(() => openTrade(friend))),
     !inWindow &&
-      iconButton('external-link', 'Open in a window', () =>
+      iconButton('external', 'Open in a window', () =>
         attempt(() =>
           sgi.windows.open({ id: current, title: nameOf(item), page: 'chat', data: { chat: current }, width: 420, height: 600 }),
         ),
@@ -243,8 +243,8 @@ $('compose').onsubmit = event => {
   void send()
 }
 
-$('send').append(icon('send-2'))
-$('attach').append(icon('photo'))
+$('send').append(icon('send'))
+$('attach').append(icon('image'))
 $('attach').onclick = () => $('file').click()
 $('file').onchange = () => {
   setPicture($('file').files[0])
@@ -258,7 +258,7 @@ addEventListener('paste', event => {
   setPicture(file)
 })
 
-$('emoticons').append(icon('mood-smile'))
+$('emoticons').append(icon('emoji'))
 $('emoticons').onclick = () =>
   openPicker($('emoticons'), ({ emoticon, sticker }) => {
     if (sticker) {
