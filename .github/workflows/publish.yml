@@ -73,6 +73,8 @@ jobs:
     # Also when there was nothing to build, so removing a plugin takes it off the list.
     if: always() && needs.find.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped')
     runs-on: ubuntu-24.04
+    # Where the key is kept. Only `main` can use it.
+    environment: signing
     permissions:
       contents: write
     steps:
