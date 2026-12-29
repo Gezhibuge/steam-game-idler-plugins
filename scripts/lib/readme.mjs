@@ -10,32 +10,37 @@ const plain = text =>
     .trim()
     .replace(/[\\`*_{}[\]<>()#|~!&]/g, character => `&#${character.codePointAt(0)};`)
 
-const line = ({ name, author, description, official, source, pro }) =>
-  `* **[${plain(name)}](${source})**${official ? '' : ` by ${plain(author)}`}${pro ? ` (PRO ${plain(pro)})` : ''} - ${plain(description.replace(/\.\s*$/, ''))}`
+const row = cells => `| ${cells.join(' | ')} |`
+const table = (columns, rows) =>
+  [row(columns), `|${'---|'.repeat(columns.length)}`, ...rows.map(row)].join('\n')
 
 // A plugin kept here links to its folder as it is now, instead of at one version.
 const linkOf = ({ id, official, source }) => (official ? `./official/${id}` : source)
 
-export function pluginList(plugins) {
-  const lines = wanted =>
-    plugins
-      .filter(({ official }) => official === wanted)
-      .sort((a, b) => a.name.localeCompare(b.name, 'en'))
-      .map(plugin => line({ ...plugin, source: linkOf(plugin) }))
-  const community = lines(false)
+const cells = plugin => {
+  const { name, description, pro } = plugin
   return [
-    '## Made by SGI',
-    ...lines(true),
-    '## Made by the Community',
-    ...(community.length > 0
-      ? community
-      : [
-          'Nothing here yet. Yours could be the first, see [Building a Plugin](#building-a-plugin).',
-        ]),
+    `**[${plain(name)}](${linkOf(plugin)})**${pro ? ` (PRO ${plain(pro)})` : ''}`,
+    plain(description.replace(/\.\s*$/, '')),
   ]
-    .join('\n')
-    .replace(/^## .*$/gm, '\n$&\n')
-    .trim()
+}
+
+export function pluginList(plugins) {
+  const sorted = [...plugins].sort((a, b) => a.name.localeCompare(b.name, 'en'))
+  const official = sorted.filter(plugin => plugin.official)
+  const community = sorted.filter(plugin => !plugin.official)
+  const columns = ['Plugin', 'What it does']
+  return [
+    '### Official',
+    table(columns, official.map(cells)),
+    '### Community',
+    community.length > 0
+      ? table(
+          [...columns, 'Author'],
+          community.map(plugin => [...cells(plugin), plain(plugin.author)]),
+        )
+      : 'Nothing here yet. Yours could be the first, see [Building a Plugin](#building-a-plugin).',
+  ].join('\n\n')
 }
 
 export function withPlugins(readme, plugins) {

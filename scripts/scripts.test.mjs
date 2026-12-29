@@ -176,7 +176,7 @@ test('the list in the README', () => {
   const mine = plugin('steam-chat', { name: 'Steam Chat', official: true })
 
   const first = withPlugins(readme, [mine])
-  assert.match(first, /\* \*\*\[Steam Chat\]\(\.\/official\/steam-chat\)\*\* - Does a thing$/m)
+  assert.match(first, /^\| \*\*\[Steam Chat\]\(\.\/official\/steam-chat\)\*\* \| Does a thing \|$/m)
   assert.match(first, /Nothing here yet/)
   assert.ok(first.startsWith('# Top\n') && first.endsWith('\n\nBottom\n') && !first.includes('old'))
   assert.equal(withPlugins(first, [mine]), first, 'doing it again changes nothing')
@@ -185,7 +185,7 @@ test('the list in the README', () => {
   assert.ok(both.indexOf('[alpha]') < both.indexOf('[zeta]'))
   assert.match(
     both,
-    /\*\*\[alpha\]\(https:\/\/github\.com\/someone\/alpha\/tree\/abc\)\*\* by Someone - /,
+    /^\| \*\*\[alpha\]\(https:\/\/github\.com\/someone\/alpha\/tree\/abc\)\*\* \| Does a thing \| Someone \|$/m,
   )
   assert.doesNotMatch(both, /Nothing here yet/)
 
@@ -196,7 +196,7 @@ test('the list in the README', () => {
 
 test('a plugin only gets plain text into the README', () => {
   const markers = fs.readFileSync('README.md', 'utf8').match(/<!-- plugins:\w+.*?-->/g)
-  const nasty = '](https://evil.example) <img src=x> ![a](b)\n# Big\n<!-- plugins:end -->'
+  const nasty = '](https://evil.example) <img src=x> ![a](b) | x |\n# Big\n<!-- plugins:end -->'
   const list = withPlugins(markers.join('\n'), [
     {
       id: 'abc',
@@ -207,9 +207,10 @@ test('a plugin only gets plain text into the README', () => {
       source: 'https://github.com/a/b',
     },
   ])
-  const line = list.split('\n').find(line => line.startsWith('* '))
+  const line = list.split('\n').find(line => line.startsWith('| **'))
   assert.equal(line.match(/\]\(/g).length, 1)
   assert.doesNotMatch(line, /[<>!]/)
+  assert.equal(line.match(/\|/g).length, 4, 'three cells, whatever is in them')
   assert.equal(list.split(markers[1]).length, 2)
 })
 
