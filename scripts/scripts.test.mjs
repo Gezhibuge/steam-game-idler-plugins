@@ -176,7 +176,10 @@ test('the list in the README', () => {
   const mine = plugin('steam-chat', { name: 'Steam Chat', official: true })
 
   const first = withPlugins(readme, [mine])
-  assert.match(first, /^\| \*\*\[Steam Chat\]\(\.\/official\/steam-chat\)\*\* \| Does a thing \|$/m)
+  assert.match(
+    first,
+    /^\| \*\*\[Steam&nbsp;Chat\]\(\.\/official\/steam-chat\)\*\* \| Does a thing \|$/m,
+  )
   assert.match(first, /Nothing here yet/)
   assert.ok(first.startsWith('# Top\n') && first.endsWith('\n\nBottom\n') && !first.includes('old'))
   assert.equal(withPlugins(first, [mine]), first, 'doing it again changes nothing')

@@ -17,10 +17,13 @@ const table = (columns, rows) =>
 // A plugin kept here links to its folder as it is now, instead of at one version.
 const linkOf = ({ id, official, source }) => (official ? `./official/${id}` : source)
 
+// GitHub makes the first column as narrow as it can, which would break most names in two.
+const onOneLine = text => text.replaceAll(' ', '&nbsp;')
+
 const cells = plugin => {
   const { name, description, pro } = plugin
   return [
-    `**[${plain(name)}](${linkOf(plugin)})**${pro ? ` (PRO ${plain(pro)})` : ''}`,
+    `**[${onOneLine(plain(name))}](${linkOf(plugin)})**${pro ? onOneLine(` (PRO ${plain(pro)})`) : ''}`,
     plain(description.replace(/\.\s*$/, '')),
   ]
 }
