@@ -1,3 +1,7 @@
+## 1.2.0
+
+A new notification when SGI closes or your account signs out. It's off if you've already used `/setup`, so turn it on there if you want it.
+
 ## 1.1.0
 
 - **Notifications.** Type `/setup` in your server to pick a channel, choose from 14 kinds of notifications with an example of each, and decide which ones ping you

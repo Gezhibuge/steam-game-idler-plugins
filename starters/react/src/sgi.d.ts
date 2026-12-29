@@ -22,6 +22,11 @@ interface Sgi {
   on(event: 'features-changed', listener: (features: SgiFeatures) => void): () => void
   /** SGI just did something for this account. Needs `features`. */
   on(event: 'activity', listener: (activity: SgiActivity) => void): () => void
+  /** Background only. SGI is closing or the account signed out. You have 3 seconds to finish up. */
+  on(
+    event: 'stopping',
+    listener: (event: { reason: 'closing' | 'signed-out' }) => void | Promise<void>,
+  ): () => void
   /** Steam's connection dropped, or came back after that. What happened in between isn't sent. */
   on(event: 'steam-disconnected' | 'steam-connected', listener: () => void): () => void
   /** Background only. The user stopped this plugin's games from the Idling page. */
@@ -80,6 +85,10 @@ interface Sgi {
     ): Promise<Uint8Array>
     /** Like fetch, for Steam's website and Web API, signed in as the user. */
     fetch(url: string | URL, options?: SgiFetchOptions): Promise<SgiResponse>
+    /** Whether the account has a Steam Web API key, never the key itself. Needs `steam-web-read`. */
+    apiKey(): Promise<{ exists: boolean; domain: string | null }>
+    /** Where the account is signed in. Needs `steam-web-read`. */
+    devices(): Promise<SgiDevice[]>
   }
 
   /** Needs `net:<host>`. */
@@ -108,6 +117,9 @@ interface Sgi {
     /** The same as the user pressing Start, with the same limits. */
     start(feature: keyof SgiFeatures): Promise<void>
   }
+
+  /** What SGI did for the account. `months` goes by the user's clock, such as '2027-01'. Needs `features`. */
+  history: { get(): Promise<{ today: SgiCounts; months: Record<string, SgiCounts> }> }
 
   storage: {
     get<T = any>(key: string, fallback?: T): Promise<T>
@@ -182,6 +194,21 @@ interface Sgi {
 
   /** Pages only. Asks the background script, which answers with `sgi.ui.handle`. */
   background: { call<T = any>(name: string, data?: unknown): Promise<T> }
+  /** Pages only, in SGI's main window. Shows one of SGI's own pages. */
+  openPage(
+    page:
+      | 'games'
+      | 'idling'
+      | 'favorites'
+      | 'free-games'
+      | 'card-farming'
+      | 'achievement-unlocker'
+      | 'auto-idle'
+      | 'inventory-manager'
+      | 'leaderboard',
+  ): Promise<void>
+  /** A game's achievements. The account has to have the game. */
+  openPage(page: 'achievements', options: { appId: number }): Promise<void>
   /** Pages only. Resolves once `sgi.account`, `sgi.theme` and the rest are filled in. */
   ready: Promise<Sgi>
   /** Pages only. */
@@ -260,6 +287,32 @@ interface SgiActivity {
   count: number
   /** For `achievements`: their names in Steam's own data. */
   achievementIds?: string[]
+}
+
+interface SgiCounts {
+  /** Two games idling for an hour count as two hours. */
+  idleSeconds: number
+  cards: number
+  achievements: number
+  freeGames: number
+  /** Badge levels. */
+  badges: number
+  boosters: number
+  gems: number
+  itemsListed: number
+}
+
+interface SgiDevice {
+  /** Only good for telling devices apart. */
+  id: string
+  name: string
+  /** The one SGI is using. */
+  isCurrent: boolean
+  /** Unix seconds, 0 if Steam doesn't say. */
+  firstSeen: number
+  lastSeen: number
+  country: string | null
+  city: string | null
 }
 
 interface SgiFile {

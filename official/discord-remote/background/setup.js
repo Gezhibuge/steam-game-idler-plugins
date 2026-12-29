@@ -173,7 +173,7 @@ export function createSetup(notices) {
         color: COLORS.good,
         blocks: [
           words(
-            `### Online and monitoring\nThis is where I'll tell you what SGI is doing. ${count(settings.on.length, 'notification')} turned on.\n\n-# Change them any time with ${command('setup')}. I'm only here while SGI is running`,
+            `### Online and monitoring\nThis is where I'll tell you what SGI is doing. ${count(settings.on.length, 'notification')} turned on.\n\n-# Change them any time with ${command('setup')}`,
           ),
         ],
       })

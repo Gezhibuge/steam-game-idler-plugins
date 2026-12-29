@@ -56,6 +56,16 @@ export const NOTICES = {
         { color: COLORS.good },
       ),
   },
+  offline: {
+    name: 'SGI is closing',
+    about: 'When SGI closes or this account signs out',
+    on: true,
+    example: [{ reason: 'closing' }],
+    make: ([{ reason }]) =>
+      reason === 'closing'
+        ? panel('SGI was closed', 'Nothing is idling until you open it again', { color: COLORS.bad })
+        : panel('Your account signed out', 'Sign in again in SGI to carry on', { color: COLORS.bad }),
+  },
   drops: {
     name: 'Card drops',
     about: 'Each trading card that drops while farming',
@@ -454,10 +464,21 @@ export async function createNotices({ discord, owner, canWriteIn, nameOf, change
   sgi.on('steam-connected', onConnected)
   setInterval(tick, MINUTE)
 
+  // There are a few seconds left, so what's still being put together goes along with it.
+  sgi.on('stopping', async ({ reason }) => {
+    const unfinished = [...bursts]
+    bursts.clear()
+    for (const [id, { items, timer }] of unfinished) {
+      clearTimeout(timer)
+      await send(id, items)
+    }
+    await send('offline', [{ reason }])
+  })
+
   let hasGreeted = false
   async function greet() {
     const { idling } = await sgi.idle.get().catch(() => ({ idling: [] }))
-    const names = settings.on.filter(id => id !== 'online').map(id => NOTICES[id].name)
+    const names = settings.on.filter(id => id !== 'online' && id !== 'offline').map(id => NOTICES[id].name)
     return send('online', [{ names: names.length > 0 ? names : ['Nothing else yet'], idling: idling.length }])
   }
 
