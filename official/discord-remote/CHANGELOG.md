@@ -1,3 +1,9 @@
+## 1.1.0
+
+- **Notifications.** Type `/setup` in your server to pick a channel, choose from 14 kinds of notifications with an example of each, and decide which ones ping you
+- A daily summary of what SGI got done
+- The bot shows how many games are idling under its name
+
 ## 1.0.1
 
 New icons, matching the rest of SGI.

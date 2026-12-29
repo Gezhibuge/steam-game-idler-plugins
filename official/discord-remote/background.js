@@ -1,12 +1,22 @@
 // The background half of Discord Remote. It connects to Discord as the user's own bot and runs the
 // commands people type in their server. The page (ui/) only draws and asks.
 //
+//   background/panels.js    what the bot's messages look like
+//   background/notices.js   the notifications
+//   background/setup.js     the /setup panels
+//
 // The bot's token is as good as a password for it, so it goes in SGI's secure storage and never to the
 // page once it's saved.
+
+import { createNotices } from './background/notices.js'
+import { beside, button, COLORS, command, count, howLong, line, list, message, picture, plain, row, setCommandIds, words } from './background/panels.js'
+import { createSetup } from './background/setup.js'
 
 const API = 'https://discord.com/api/v10'
 const GATEWAY = 'wss://gateway.discord.gg'
 const GUILDS = 1 // The one thing the bot needs to be told about: which servers it's in.
+const ADMINISTRATOR = 8n
+const WRITING = 1024n | 2048n // View Channel and Send Messages, for the notifications.
 // Discord closes with these when trying again can't help.
 const FATAL = {
   4004: "Discord didn't accept the token. Reset it on the Bot page and paste the new one.",
@@ -22,13 +32,14 @@ const state = {
   // 'setup', 'connecting', 'choose' (no server picked yet), 'ready' or 'problem'
   status: 'setup',
   problem: null,
-  bot: null, // { id, name, picture }
+  bot: null, // { id, name, picture }, by its app's ID
   // Who made the bot: { id, name }. It only listens to them.
   owner: null,
   servers: [], // [{ id, name, picture }]
   server: await sgi.storage.get('server'),
 }
 let token = await sgi.secrets.get('token')
+let botUser = null
 
 const CDN = 'https://cdn.discordapp.com'
 // One that has no picture of its own gets the one Discord shows for it.
@@ -56,7 +67,12 @@ async function discord(method, path, body, auth = token) {
     body: body && JSON.stringify(body),
   })
   if (response.status === 401) throw new Error(FATAL[4004])
-  if (!response.ok) throw new Error(`Discord answered ${response.status}`)
+  if (!response.ok) {
+    const { status } = response
+    // With too many requests it says how long to wait, in seconds.
+    const { retry_after: wait } = status === 429 ? await response.json().catch(() => ({})) : {}
+    throw Object.assign(new Error(`Discord answered ${status}`), { status, retryAfter: wait && Math.ceil(wait * 1000) })
+  }
   return response.status === 204 ? null : response.json()
 }
 
@@ -112,51 +128,19 @@ async function setMine(started) {
   return idling
 }
 
-function howLong(since) {
-  const minutes = Math.max(0, Math.floor((now() - since) / 60))
-  return minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h ${minutes % 60}m`
-}
-
-// ---- What replies look like ----
-
-// The stripe down the side. Only for good or bad news.
-const COLORS = { good: 0x2fa36b, bad: 0xd64545 }
-// Names come from Steam, and a game called *Star* shouldn't turn italic.
-const plain = text => String(text).replace(/[\\*_~`|[\]]/g, '\\$&')
-const art = appId => `https://cdn.cloudflare.steamstatic.com/steam/apps/${appId}/header.jpg`
-const count = (number, thing) => `${number} ${thing}${number === 1 ? '' : 's'}`
-
-// The first few lines, and how many didn't fit.
-const list = (lines, most) =>
-  lines.length > most
-    ? `${lines.slice(0, most).join('\n')}\nand ${lines.length - most} more`
-    : lines.join('\n')
-
-// Discord's panels: a box of blocks, each of which is one of these.
-const words = content => ({ type: 10, content: content.slice(0, 2000) })
-const line = { type: 14, divider: true, spacing: 2 }
-const button = ([label, id]) => ({ type: 2, style: 2, label, custom_id: id })
-const buttons = (...all) => ({ type: 1, components: all.map(button) })
-// Text with a button or a game's picture on its right.
-const beside = (content, accessory) => ({ type: 9, components: [words(content)], accessory })
-const picture = appId => ({ type: 11, media: { url: art(appId) } })
-
-// A reply is { text, title, color, appId } for something short, or { text, title, color, blocks } with
-// blocks of its own. `text` is also what the log on the plugin's page shows.
-function message({ text, title, color, appId, blocks }) {
-  const content = title ? `# ${title}\n${text}` : text
-  return {
-    flags: 1 << 15, // Says it's a panel instead of an ordinary message.
-    components: [
-      {
-        type: 17,
-        accent_color: color,
-        components: blocks ?? [appId ? beside(content, picture(appId)) : words(content)],
-      },
-    ],
-    // A game's name must never ping anyone.
-    allowed_mentions: { parse: [] },
-  }
+// A game that was claimed a moment ago isn't in SGI's list yet, but Steam knows it.
+async function nameOf(appId) {
+  const known = (await ownedGames().catch(() => [])).find(game => game.appId === appId)
+  if (known?.name) return known.name
+  const reply = await sgi.steam
+    .call('Player.GetOwnedGames#1', {
+      steamid: sgi.account.steamId,
+      include_appinfo: true,
+      include_played_free_games: true,
+      appids_filter: [appId],
+    })
+    .catch(() => null)
+  return reply?.message?.games?.find(game => game.appid === appId)?.name || `App ${appId}`
 }
 
 // ---- SGI's own features ----
@@ -183,15 +167,14 @@ const FEATURES = {
   },
 }
 
-const toggle = (feature, { running }, panel) => [
-  running ? 'Stop' : 'Start',
-  `${running ? 'stop' : 'start'}:${feature}:${panel}`,
-]
+const toggle = (feature, { running }, panel) =>
+  button(running ? 'Stop' : 'Start', `${running ? 'stop' : 'start'}:${feature}:${panel}`)
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
 
 // Returns what went wrong, or null.
 async function startFeature(feature) {
+  notices.expect(feature)
   try {
     await sgi.features.start(feature)
   } catch (error) {
@@ -225,7 +208,7 @@ async function featurePanel(feature, problem) {
       running && games.length > 0 ? beside(top, picture(games[0].appId)) : words(top),
       line,
       ...(running ? [words(games.length > 0 ? list(games.map(game), 15) : 'Getting started...'), line] : []),
-      buttons(['Refresh', `show::${feature}`], toggle(feature, state, feature)),
+      row(button('Refresh', `show::${feature}`), toggle(feature, state, feature)),
     ],
   }
 }
@@ -239,7 +222,7 @@ async function statusPanel(problem) {
   ])
   const games = idling.map(id => {
     const name = plain(started[id]?.name ?? all.find(game => game.appId === id)?.name ?? `App ${id}`)
-    return started[id] ? `${name}: ${howLong(started[id].since)}` : name
+    return started[id] ? `${name}: ${howLong(now() - started[id].since)}` : name
   })
   const busy = Object.entries(FEATURES).filter(([id]) => features[id].running)
   return {
@@ -252,12 +235,12 @@ async function statusPanel(problem) {
       ...Object.entries(FEATURES).map(([id, { name, line }]) =>
         beside(
           `### ${name}\n${features[id].running ? line(features[id]) : 'Not running'}`,
-          button(toggle(id, features[id], 'status')),
+          toggle(id, features[id], 'status'),
         ),
       ),
       line,
       words(idling.length === 0 ? '### Nothing is idling' : `### Idling ${idling.length} of 32\n${list(games, 20)}`),
-      buttons(['Refresh', 'show::status']),
+      row(button('Refresh', 'show::status')),
     ],
   }
 }
@@ -270,7 +253,7 @@ const GAME = { type: 3, name: 'game', description: 'The name of the game', autoc
 const sub = (name, description, options = []) => ({ type: 1, name, description, options })
 // Hidden from everyone but server admins. That's only to keep the list tidy: whoever can see them, the
 // bot answers its owner and nobody else (see onInteraction).
-const command = (name, description, options = []) => ({ name, description, options, default_member_permissions: '0' })
+const describe = (name, description, options = []) => ({ name, description, options, default_member_permissions: '0' })
 const feature = (description, required) => ({
   type: 3,
   name: 'feature',
@@ -279,15 +262,16 @@ const feature = (description, required) => ({
   choices: Object.entries(FEATURES).map(([value, { name }]) => ({ name, value })),
 })
 const COMMANDS = [
-  command('status', "See what's idling and running, with buttons to control it", [
+  describe('status', "See what's idling and running, with buttons to control it", [
     feature('See more about one feature', false),
   ]),
-  command('start', "Start one of SGI's features", [feature('What to start', true)]),
-  command('stop', "Stop one of SGI's features", [feature('What to stop', true)]),
-  command('idle', 'Idle your Steam games', [
+  describe('start', "Start one of SGI's features", [feature('What to start', true)]),
+  describe('stop', "Stop one of SGI's features", [feature('What to stop', true)]),
+  describe('idle', 'Idle your Steam games', [
     sub('start', 'Start idling a game', [{ ...GAME, required: true }]),
     sub('stop', 'Stop one game, or all the ones started from Discord', [GAME]),
   ]),
+  describe('setup', 'Choose what to get notified about, and where'),
 ]
 
 // The Automatic Idler has no numbers of its own, so the whole picture is more useful.
@@ -299,6 +283,7 @@ async function start(feature, show) {
 }
 
 async function stop(feature, show) {
+  notices.expect(feature)
   await sgi.features.stop(feature)
   return panel(show)
 }
@@ -327,7 +312,7 @@ const commands = {
       return {
         text:
           idling.length > 0
-            ? "Nothing was started from Discord. SGI is idling other games, which you can see with /status."
+            ? `Nothing was started from Discord. SGI is idling other games, which you can see with ${command('status')}.`
             : 'Nothing is idling.',
       }
     }
@@ -358,6 +343,47 @@ async function attempt(name, work) {
   }
 }
 
+// ---- Notifications ----
+
+// Discord doesn't say whether the bot may write somewhere, so this works it out the way Discord does: what its roles
+// allow, then what the channel changes for everyone, for those roles, and for the bot itself.
+async function canWriteIn(channelId) {
+  const { server } = state
+  const [roles, member, channel] = await Promise.all([
+    discord('GET', `/guilds/${server}/roles`),
+    discord('GET', `/guilds/${server}/members/${botUser}`),
+    discord('GET', `/channels/${channelId}`),
+  ])
+  // The role everyone has goes by the server's ID.
+  const allowed = roles
+    .filter(({ id }) => id === server || member.roles.includes(id))
+    .reduce((all, { permissions }) => all | BigInt(permissions), 0n)
+  if (allowed & ADMINISTRATOR) return true
+  const changes = channel.permission_overwrites ?? []
+  const apply = (current, some) =>
+    some.reduce((all, { allow }) => all | BigInt(allow), some.reduce((all, { deny }) => all & ~BigInt(deny), current))
+  const result = [
+    changes.filter(({ id }) => id === server),
+    changes.filter(({ id }) => member.roles.includes(id)),
+    changes.filter(({ id }) => id === botUser),
+  ].reduce(apply, allowed)
+  return (result & WRITING) === WRITING
+}
+
+const notices = await createNotices({ discord, owner: () => state.owner?.id, canWriteIn, nameOf, changed: () => change({}) })
+const setup = createSetup(notices)
+
+async function trySetup(work) {
+  try {
+    return await work()
+  } catch (error) {
+    console.warn(`setup: ${error.message}`)
+    return [{ text: `That didn't work. Try again in a minute with ${command('setup')}.`, color: COLORS.bad }]
+  }
+}
+
+const HIDDEN = 64 // Only the person who asked sees it.
+
 const answer = ({ id, token }, body) => discord('POST', `/interactions/${id}/${token}/callback`, body)
 const fillIn = ({ token }, reply) =>
   discord('PATCH', `/webhooks/${state.bot.id}/${token}/messages/@original`, message(reply))
@@ -377,6 +403,10 @@ async function onInteraction(interaction) {
   }
   if (interaction.type === 3) return onButton(interaction)
   const { data } = interaction
+  if (interaction.type === 2 && data.name === 'setup') {
+    await answer(interaction, { type: 5, data: { flags: HIDDEN } })
+    return fillIn(interaction, await trySetup(setup.open))
+  }
   const chosen = data.options?.find(option => option.type === 1)
   const name = chosen ? `${data.name} ${chosen.name}` : data.name
   // Each command takes one thing at most: a game's name, or one of FEATURES.
@@ -409,21 +439,30 @@ async function onInteraction(interaction) {
 }
 
 async function onButton(interaction) {
-  const [action, feature, show] = interaction.data.custom_id.split(':')
+  const { custom_id: id, values, resolved } = interaction.data
+  if (id.startsWith('setup:')) {
+    await answer(interaction, { type: 6 })
+    const panels = await trySetup(() => setup.press(id, values, resolved?.channels))
+    return panels && fillIn(interaction, panels)
+  }
+  const [action, feature, show] = id.split(':')
   if (show !== 'status' && !FEATURES[show]) return
   if (action !== 'show' && !FEATURES[feature]) return
   await answer(interaction, { type: 6 })
   const work = { show: () => panel(show), start: () => start(feature, show), stop: () => stop(feature, show) }[action]
   if (!work) return
-  const reply = await attempt(interaction.data.custom_id, work)
+  const reply = await attempt(id, work)
   if (action !== 'show') await remember(`${action === 'start' ? 'Start' : 'Stop'} ${FEATURES[feature].name}`, reply)
   await fillIn(interaction, reply)
 }
 
-async function remember(command, { title, text }) {
+async function remember(used, { title, text }) {
   const log = await sgi.storage.get('log', [])
-  const reply = `${title ? `${title}: ` : ''}${text}`.replace(/\\(.)|\*\*/g, '$1').slice(0, 300)
-  const entry = { command, reply, at: now() }
+  const reply = `${title ? `${title}: ` : ''}${text}`
+    .replace(/<(\/[^:>]+):\d+>/g, '$1')
+    .replace(/\\(.)|\*\*/g, '$1')
+    .slice(0, 300)
+  const entry = { command: used, reply, at: now() }
   await sgi.storage.set('log', [entry, ...log].slice(0, 30))
   await change({})
 }
@@ -439,6 +478,7 @@ let retryIn = 1000
 let retryTimer = null
 
 function disconnect() {
+  notices.gone()
   clearTimeout(retryTimer)
   clearInterval(heartbeat)
   const old = socket
@@ -459,6 +499,7 @@ function connect() {
     // One that was replaced on purpose has nothing more to say.
     if (socket !== current) return
     socket = null
+    notices.gone()
     clearInterval(heartbeat)
     if (FATAL[code]) return change({ status: 'problem', problem: FATAL[code] })
     // Discord no longer knows this session, so start a new one.
@@ -501,16 +542,41 @@ async function onMessage({ op, t, s, d }, send) {
   } else if (op === 0) await onEvent(t, d)
 }
 
+// What the bot is doing, under its name in the member list.
+let presence = null
+let presenceTimer = null
+
+function showPresence() {
+  clearTimeout(presenceTimer)
+  // Card farming stops and starts games all the time.
+  presenceTimer = setTimeout(async () => {
+    const current = socket
+    const { idling, paused } = await sgi.idle.get()
+    const text = paused ? 'Paused' : idling.length > 0 ? `Idling ${count(idling.length, 'game')}` : 'Watching over SGI'
+    if (state.status !== 'ready' || text === presence || socket !== current) return
+    presence = text
+    const activity = { name: 'Custom Status', type: 4, state: text }
+    current.send(JSON.stringify({ op: 3, d: { since: null, activities: [activity], status: 'online', afk: false } }))
+  }, 5000)
+}
+
 async function onEvent(type, data) {
+  if (type === 'READY' || type === 'RESUMED') {
+    presence = null
+    showPresence()
+  }
   switch (type) {
     case 'READY':
       session = { id: data.session_id, url: data.resume_gateway_url }
       retryIn = 1000
+      // An old app's bot has another ID than the app itself.
+      botUser = data.user.id
       state.bot = { id: data.application.id, name: data.user.username, picture: pictureOf(data.user) }
       return refreshServers()
     case 'RESUMED':
       retryIn = 1000
-      return change({ status: state.server ? 'ready' : 'choose' })
+      await change({ status: state.server ? 'ready' : 'choose' })
+      return state.server && notices.ready()
     case 'GUILD_CREATE':
       if (!state.servers.some(({ id }) => id === data.id)) return refreshServers()
       return
@@ -542,6 +608,7 @@ async function refreshServers() {
     }))
     if (state.server && !servers.some(({ id }) => id === state.server)) {
       state.server = null
+      notices.gone()
       await sgi.storage.remove('server')
     }
     state.servers = servers
@@ -560,9 +627,13 @@ async function chooseServer(id) {
   if (state.server && state.server !== id) {
     await discord('PUT', `/applications/${state.bot.id}/guilds/${state.server}/commands`, []).catch(() => {})
   }
-  await discord('PUT', `/applications/${state.bot.id}/guilds/${id}/commands`, COMMANDS)
+  const registered = await discord('PUT', `/applications/${state.bot.id}/guilds/${id}/commands`, COMMANDS)
+  if (Array.isArray(registered)) setCommandIds(registered)
   await sgi.storage.set('server', id)
+  // The channel is in the other server.
+  if (state.server && state.server !== id) await notices.save({ channel: null, isDone: false, problem: null })
   await change({ server: id, status: 'ready', problem: null })
+  await notices.ready()
 }
 
 // ---- What the page can ask for ----
@@ -588,6 +659,13 @@ async function overview() {
       line: features?.[id].running ? line(features[id]) : 'Not running',
     })),
     log: await sgi.storage.get('log', []),
+    notices: {
+      isDone: notices.settings.isDone,
+      isPaused: notices.settings.isPaused,
+      channel: notices.settings.channel?.name ?? null,
+      count: notices.settings.on.length,
+      problem: notices.settings.problem,
+    },
   }
 }
 
@@ -608,7 +686,7 @@ sgi.ui.handle('connect', async pasted => {
 })
 sgi.ui.handle('invite', () =>
   sgi.openLink(
-    `https://discord.com/oauth2/authorize?client_id=${state.bot.id}&scope=bot%20applications.commands&permissions=0`,
+    `https://discord.com/oauth2/authorize?client_id=${state.bot.id}&scope=bot%20applications.commands&permissions=${WRITING}`,
   ),
 )
 sgi.ui.handle('choose', chooseServer)
@@ -627,6 +705,7 @@ sgi.ui.handle('forget', async () => {
   token = null
   await sgi.secrets.remove('token')
   await sgi.storage.remove('server')
+  await notices.forget()
   await change({ status: 'setup', problem: null, bot: null, owner: null, servers: [], server: null })
 })
 sgi.ui.handle('stopAll', async () => {
@@ -634,6 +713,7 @@ sgi.ui.handle('stopAll', async () => {
   await change({})
 })
 
+sgi.on('idle-changed', showPresence)
 // "Stop" on SGI's Idling page.
 sgi.on('idle-stopped', () => sgi.storage.set('started', {}).then(() => change({})))
 

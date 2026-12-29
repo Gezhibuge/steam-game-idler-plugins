@@ -81,6 +81,8 @@ code { padding: 3px 9px; border-radius: 8px; background: color-mix(in oklab, var
 .feature .quiet { font-size: 12px; line-height: 1.4; }
 .symbol { display: flex; width: 34px; height: 34px; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 11px; background: var(--default); color: var(--muted); }
 .on .symbol { background: color-mix(in oklab, var(--success) 16%, transparent); color: var(--success); }
+.notices { display: flex; align-items: center; gap: 12px; }
+.notices.bad .symbol { background: color-mix(in oklab, var(--danger) 15%, transparent); color: var(--danger); }
 .command { display: flex; align-items: center; gap: 14px; padding: 9px 0; }
 .command + .command { border-top: 1px solid var(--border); }
 h2 + .command { margin-top: 8px; }

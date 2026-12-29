@@ -40,7 +40,7 @@ export function drawSetup() {
       'section.pitch',
       {},
       make('h1', {}, 'Control SGI from Discord'),
-      make('p.quiet', {}, 'Start and stop your idling, card farming and achievements from your phone or any computer with Discord on it.'),
+      make('p.quiet', {}, 'Get notified about card drops, achievements and free games, and start or stop SGI\u2019s features from any device with Discord on it.'),
       preview(),
       make('p.safe', {}, icon('shield'), 'The bot is your own, and it only answers you.'),
     ),

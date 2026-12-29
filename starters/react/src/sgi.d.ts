@@ -20,6 +20,8 @@ interface Sgi {
   on(event: 'idle-changed', listener: (idling: SgiIdling) => void): () => void
   /** What `sgi.features.get()` answers with changed. Needs `features`. */
   on(event: 'features-changed', listener: (features: SgiFeatures) => void): () => void
+  /** SGI just did something for this account. Needs `features`. */
+  on(event: 'activity', listener: (activity: SgiActivity) => void): () => void
   /** Steam's connection dropped, or came back after that. What happened in between isn't sent. */
   on(event: 'steam-disconnected' | 'steam-connected', listener: () => void): () => void
   /** Background only. The user stopped this plugin's games from the Idling page. */
@@ -239,6 +241,25 @@ interface SgiFeatures {
     waiting: number
   }
   autoIdle: { running: boolean; games: number[] }
+}
+
+interface SgiActivity {
+  /** More can be added, so ignore the ones you don't know. */
+  type:
+    | 'cards'
+    | 'achievements'
+    | 'freeGames'
+    | 'badges'
+    | 'boosters'
+    | 'gems'
+    | 'itemsListed'
+    | 'gamesRotated'
+    | (string & {})
+  /** Null when it isn't about one game. */
+  appId: number | null
+  count: number
+  /** For `achievements`: their names in Steam's own data. */
+  achievementIds?: string[]
 }
 
 interface SgiFile {

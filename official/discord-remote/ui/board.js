@@ -5,6 +5,7 @@ import { icon } from './icons.js'
 import { badge } from './setup.js'
 
 const COMMANDS = [
+  ['/setup', 'Choose what to get notified about, and where'],
   ['/status', 'What\u2019s idling and running, with buttons to control it'],
   ['/start', 'Start Card Farming, the Achievement Unlocker or the Automatic Idler'],
   ['/stop', 'Stop one of them'],
@@ -52,6 +53,24 @@ function nowCard({ idling, features }) {
   )
 }
 
+// Setting them up happens in Discord, so this only says how it stands.
+function noticesCard({ notices }) {
+  const { isDone, isPaused, channel, count, problem } = notices
+  const [title, text] = problem
+    ? ['Notifications aren\u2019t arriving', problem]
+    : !isDone
+      ? ['Get notified in Discord', 'Card drops, achievements, free games and more. Type /setup in your server to choose.']
+      : isPaused
+        ? ['Notifications are paused', 'Type /setup in your server to turn them back on.']
+        : ['Notifications are on', `${count} ${count === 1 ? 'kind' : 'kinds'}, sent to #${channel}. Type /setup in your server to change them.`]
+  return make(
+    `section.sgi-card.notices${problem ? '.bad' : isDone && !isPaused ? '.on' : ''}`,
+    {},
+    make('span.symbol', {}, icon(problem ? 'warning' : 'bell')),
+    make('div.text', {}, make('b', {}, title), make('span.quiet', {}, text)),
+  )
+}
+
 function commandsCard() {
   return make(
     'section.sgi-card',
@@ -94,6 +113,6 @@ export function drawBoard(state, onChangeServer) {
       servers.length > 1 && button('Change server', onChangeServer),
       button('Disconnect', () => sgi.background.call('forget'), { kind: 'danger' }),
     ),
-    make('div.columns', {}, make('div.main', {}, nowCard(state), commandsCard()), historyCard(state)),
+    make('div.columns', {}, make('div.main', {}, noticesCard(state), nowCard(state), commandsCard()), historyCard(state)),
   )
 }
