@@ -8,6 +8,7 @@ import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fetchSource, readEntry, sourceLink } from './lib/entry.mjs'
+import { packLocales } from './lib/locales.mjs'
 import { screenshotsIn } from './lib/manifest.mjs'
 import { packFolder } from './lib/pack.mjs'
 import { writeZip } from './lib/zip.mjs'
@@ -61,7 +62,9 @@ async function build() {
       throw new Error('the build has to put the finished plugin in a "dist" folder.')
   }
 
-  const files = await packFolder(folder)
+  let files = await packFolder(folder)
+  // Only SGI's own plugins are translated this way.
+  if (entry.inHere) files = packLocales(files)
   if (files['manifest.json']) {
     // Set here so it's always the approved code, whatever the developer wrote.
     const manifest = { ...JSON.parse(files['manifest.json']), source: sourceLink(entry, commit) }

@@ -1,5 +1,6 @@
 // Friends, friend requests, nicknames and favorites.
 
+import { t } from '../translate.js'
 import { hex, isPerson, me, steam, toAccountId, toSteamId } from './steam.js'
 
 // Steam's efriendrelationship.
@@ -106,14 +107,14 @@ export async function block(steamId) {
 /** Someone's Steam level, which is 0 if their profile is private. */
 export async function levelOf(steamId) {
   const response = await sgi.fetch(`https://steamcommunity.com/miniprofile/${toAccountId(steamId)}/json`)
-  if (!response.ok) throw new Error(`Steam answered ${response.status}`)
+  if (!response.ok) throw new Error(t('Steam answered {code}', { code: response.status }))
   return (await response.json()).level ?? 0
 }
 
 /** Sends a request, or accepts the one they sent. */
 export async function addFriend(steamId) {
-  if (steamId === me) throw new Error('That\u2019s you.')
-  if (isFriend(steamId)) throw new Error('You\u2019re already friends.')
+  if (steamId === me) throw new Error(t('That\u2019s you.'))
+  if (isFriend(steamId)) throw new Error(t('You\u2019re already friends.'))
   await steam('Player.AddFriend', { steamid: steamId })
   await loadFriends()
   return isFriend(steamId) ? 'added' : 'sent'
@@ -122,7 +123,7 @@ export async function addFriend(steamId) {
 /** Takes what someone is likely to paste: a profile link, a SteamID or a friend code. */
 export async function findPerson(text) {
   const [, kind, name] = text.trim().match(/(?:steamcommunity\.com\/(profiles|id)\/)?([\w-]+)\/?$/) ?? []
-  if (!name) throw new Error('That doesn\u2019t look like a profile link or friend code.')
+  if (!name) throw new Error(t('That doesn\u2019t look like a profile link or friend code.'))
   let steamId = null
   if (isPerson(name) && name.length === 17) steamId = name
   else if (kind !== 'id' && /^\d{1,10}$/.test(name)) steamId = toSteamId(name)
@@ -131,6 +132,6 @@ export async function findPerson(text) {
     steamId = page.match(/<steamID64>(\d{17})<\/steamID64>/)?.[1]
   }
   if (steamId) await loadPeople([steamId])
-  if (!people.has(steamId)) throw new Error('Nobody was found with that.')
+  if (!people.has(steamId)) throw new Error(t('Nobody was found with that.'))
   return describe(steamId)
 }

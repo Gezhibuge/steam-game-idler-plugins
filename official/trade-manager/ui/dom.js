@@ -1,6 +1,7 @@
 // Small helpers for building the pages. Everything is set as text, never as HTML: names, notes and item
 // names are written by other people.
 
+import { many, t } from '../translate.js'
 import { icon } from './icons.js'
 
 /** make('div.class', { title: 'x', onclick }, ...children) */
@@ -26,7 +27,7 @@ export const button = (text, onclick, { kind = '', symbol } = {}) =>
   make(`button.sgi-button${kind && `.${kind}`}`, { onclick }, symbol && icon(symbol), text)
 
 export const empty = (symbol, text, ...more) => make('div.sgi-empty', {}, icon(symbol), make('p', {}, text), ...more)
-export const spinner = () => make('div.sgi-empty', {}, make('span.sgi-spinner', { role: 'status', 'aria-label': 'Loading' }))
+export const spinner = () => make('div.sgi-empty', {}, make('span.sgi-spinner', { role: 'status', 'aria-label': t('Loading') }))
 
 const NO_PICTURE = 'fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb'
 export const face = person =>
@@ -65,12 +66,19 @@ export const money = amount =>
 
 /** What advice.js found, in words. */
 export function warningText({ kind, amount, days }) {
-  if (kind === 'nothing') return 'You get nothing back for this.'
-  if (kind === 'loss') return `You would lose about ${money(amount)}.`
-  return `This account is only ${plural(days, 'day')} old. Many scams come from new accounts.`
+  if (kind === 'nothing') return t('You get nothing back for this.')
+  if (kind === 'loss') return t('You would lose about {amount}.', { amount: money(amount) })
+  return many(
+    'This account is only {count} day old. Many scams come from new accounts.',
+    'This account is only {count} days old. Many scams come from new accounts.',
+    days,
+  )
 }
 
-export const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`
+/** On the button that has to be pressed twice. */
+export const givesWhat = count => many('Give {count} item?', 'Give {count} items?', count)
+export const holdText = days =>
+  many('Steam would hold the items for {count} day.', 'Steam would hold the items for {count} days.', days)
 
 const UNITS = [['year', 31536000], ['month', 2592000], ['day', 86400], ['hour', 3600], ['minute', 60]]
 export function ago(seconds) {
@@ -82,10 +90,10 @@ export function ago(seconds) {
 /** What's worth knowing about someone, in one line. */
 export function about(person) {
   const known = []
-  if (person.level !== null && person.level !== undefined) known.push(`Level ${person.level}`)
-  if (person.isFriend) known.push('your friend')
+  if (person.level !== null && person.level !== undefined) known.push(t('Level {level}', { level: person.level }))
+  if (person.isFriend) known.push(t('your friend'))
   const days = person.createdAt ? (Date.now() / 1000 - person.createdAt) / 86400 : null
-  if (!person.isFriend && days !== null) known.push(`account made ${ago(person.createdAt)}`)
+  if (!person.isFriend && days !== null) known.push(t('account made {when}', { when: ago(person.createdAt) }))
   const text = known.join(', ')
   return text && text[0].toUpperCase() + text.slice(1)
 }

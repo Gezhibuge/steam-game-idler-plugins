@@ -1,9 +1,10 @@
 // One trade offer, as every page draws it.
 
-import { about, ago, face, make, money, pictureOf, warningText } from './dom.js'
+import { later, t } from '../translate.js'
+import { about, ago, face, holdText, make, money, pictureOf, warningText } from './dom.js'
 import { icon } from './icons.js'
 
-const RATINGS = { good: ['success', 'Good for you'], careful: ['warning', 'Be careful'] }
+const RATINGS = { good: ['success', later('Good for you')], careful: ['warning', later('Be careful')] }
 
 /** Everything to watch out for, in one box. */
 export const warning = notes =>
@@ -12,7 +13,7 @@ export const warning = notes =>
 export function drawItem(item) {
   const price = item.value === null || item.value === undefined ? null : make('b', {}, money(item.value))
   const label = item.missing
-    ? make('span.danger', {}, 'No longer available')
+    ? make('span.danger', {}, t('No longer available'))
     : item.label && make(`span.${item.tone}`, {}, item.label)
   return make(
     'div.item',
@@ -32,8 +33,8 @@ const side = (title, items, total) =>
   make(
     'section',
     {},
-    make('header', {}, make('span.quiet', {}, title), total !== null && total !== undefined && items.length > 0 && make('b', { title: 'About, going by the Steam Market' }, money(total))),
-    items.length > 0 ? make('div.items', {}, ...items.map(drawItem)) : make('p.quiet', {}, 'Nothing'),
+    make('header', {}, make('span.quiet', {}, title), total !== null && total !== undefined && items.length > 0 && make('b', { title: t('About, going by the Steam Market') }, money(total))),
+    items.length > 0 ? make('div.items', {}, ...items.map(drawItem)) : make('p.quiet', {}, t('Nothing')),
   )
 
 /** `when` and `status` go in the corner. `buttons` go below, the ones after null to the right. */
@@ -43,7 +44,7 @@ export function drawOffer(offer, { status, when = ago(offer.createdAt), left = [
   const notes = [
     ...(offer.warnings ?? []).map(warningText),
     // Only yours to know before accepting: an old offer has been through it.
-    ...(left.length > 0 && person.holdDays > 0 ? [`Steam would hold the items for ${person.holdDays} days.`] : []),
+    ...(left.length > 0 && person.holdDays > 0 ? [holdText(person.holdDays)] : []),
   ]
   return make(
     'article.sgi-card',
@@ -54,15 +55,15 @@ export function drawOffer(offer, { status, when = ago(offer.createdAt), left = [
       face(person),
       make('div.text', {}, make('b', {}, person.name), make('span.quiet', {}, about(person))),
       status && make('span.sgi-badge', {}, status),
-      !status && text && make(`span.sgi-badge.${tone}`, {}, text),
+      !status && text && make(`span.sgi-badge.${tone}`, {}, t(text)),
       make('span.quiet', {}, when),
     ),
     make(
       'div.sides',
       {},
-      side('You give', offer.give, offer.giveTotal),
+      side(t('You give'), offer.give, offer.giveTotal),
       make('span.swap', {}, icon('exchange')),
-      side('You get', offer.get, offer.getTotal),
+      side(t('You get'), offer.get, offer.getTotal),
     ),
     offer.note && make('p.note', {}, offer.note),
     notes.length > 0 && warning(notes),

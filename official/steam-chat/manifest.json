@@ -1,7 +1,7 @@
 {
   "id": "steam-chat",
   "name": "Steam Chat",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "author": "Steam Game Idler",
   "description": "Chat with Steam friends and groups, and reply automatically while you idle.",
   "icon": { "image": "icon.svg" },

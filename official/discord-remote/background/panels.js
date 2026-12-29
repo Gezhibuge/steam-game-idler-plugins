@@ -1,19 +1,24 @@
 // What everything the bot writes looks like: Discord's panels, which are a box of blocks.
 
+import { many, t } from '../translate.js'
+
 // The stripe down the side. Only for good or bad news.
 export const COLORS = { good: 0x2fa36b, bad: 0xd64545 }
 
 // Names come from Steam, and a game called *Star* shouldn't turn italic.
 export const plain = text => String(text).replace(/[\\*_~`|[\]]/g, '\\$&')
-export const count = (number, thing) => `${number} ${thing}${number === 1 ? '' : 's'}`
 
 // The first few lines, and how many didn't fit.
 export const list = (lines, most) =>
-  lines.length > most ? `${lines.slice(0, most).join('\n')}\nand ${lines.length - most} more` : lines.join('\n')
+  lines.length > most
+    ? `${lines.slice(0, most).join('\n')}\n${many('and {count} more', 'and {count} more', lines.length - most)}`
+    : lines.join('\n')
 
 export const howLong = seconds => {
   const minutes = Math.max(0, Math.floor(seconds / 60))
-  return minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h ${minutes % 60}m`
+  return minutes < 60
+    ? t('{minutes}m', { minutes })
+    : t('{hours}h {minutes}m', { hours: Math.floor(minutes / 60), minutes: minutes % 60 })
 }
 
 // Discord's IDs for the commands, once they're in the server.
@@ -24,19 +29,26 @@ export const setCommandIds = commands => {
 /** A command that can be clicked to use it, such as `command('stop')`. */
 export const command = name => (commandIds[name] ? `</${name}:${commandIds[name]}>` : `/${name}`)
 
+// Discord refuses the whole message if one of these is too long, which a translation can be.
+const cut = (text, most) => (text && text.length > most ? `${text.slice(0, most - 1)}\u2026` : text)
+
 export const words = content => ({ type: 10, content: content.slice(0, 2000) })
 export const line = { type: 14, divider: true, spacing: 2 }
 
 /** `style` is 1 for the main thing to do, 2 for the rest, 3 for green and 4 for red. */
-export const button = (label, id, { style = 2, disabled = false } = {}) => ({ type: 2, style, label, custom_id: id, disabled })
-export const linkButton = (label, url) => ({ type: 2, style: 5, label, url })
+export const button = (label, id, { style = 2, disabled = false } = {}) => ({ type: 2, style, label: cut(label, 80), custom_id: id, disabled })
+export const linkButton = (label, url) => ({ type: 2, style: 5, label: cut(label, 80), url })
 export const row = (...components) => ({ type: 1, components })
 
 /** `choices` are { label, value, description, default }. */
 export const select = (id, choices, { placeholder, min = 1, max = 1 } = {}) => ({
   type: 3,
   custom_id: id,
-  options: choices,
+  options: choices.map(({ label, description, ...choice }) => ({
+    ...choice,
+    label: cut(label, 100),
+    ...(description && { description: cut(description, 100) }),
+  })),
   placeholder,
   min_values: min,
   max_values: max,
@@ -46,7 +58,7 @@ export const channelSelect = (id, chosen) => ({
   type: 8,
   custom_id: id,
   channel_types: [0, 5],
-  placeholder: 'Pick a channel',
+  placeholder: t('Pick a channel'),
   ...(chosen && { default_values: [{ id: chosen, type: 'channel' }] }),
 })
 

@@ -9,8 +9,9 @@
 // page once it's saved.
 
 import { createNotices } from './background/notices.js'
-import { beside, button, COLORS, command, count, howLong, line, list, message, picture, plain, row, setCommandIds, words } from './background/panels.js'
+import { beside, button, COLORS, command, howLong, line, list, message, picture, plain, row, setCommandIds, words } from './background/panels.js'
 import { createSetup } from './background/setup.js'
+import { later, many, t } from './translate.js'
 
 const API = 'https://discord.com/api/v10'
 const GATEWAY = 'wss://gateway.discord.gg'
@@ -19,12 +20,12 @@ const ADMINISTRATOR = 8n
 const WRITING = 1024n | 2048n // View Channel and Send Messages, for the notifications.
 // Discord closes with these when trying again can't help.
 const FATAL = {
-  4004: "Discord didn't accept the token. Reset it on the Bot page and paste the new one.",
-  4010: 'Discord refused the connection.',
-  4011: 'Discord refused the connection.',
-  4012: 'Discord refused the connection. Discord Remote may need an update.',
-  4013: 'Discord refused the connection. Discord Remote may need an update.',
-  4014: 'Discord refused the connection. Discord Remote may need an update.',
+  4004: later("Discord didn't accept the token. Reset it on the Bot page and paste the new one."),
+  4010: later('Discord refused the connection.'),
+  4011: later('Discord refused the connection.'),
+  4012: later('Discord refused the connection. Discord Remote may need an update.'),
+  4013: later('Discord refused the connection. Discord Remote may need an update.'),
+  4014: later('Discord refused the connection. Discord Remote may need an update.'),
 }
 const now = () => Math.floor(Date.now() / 1000)
 
@@ -51,7 +52,7 @@ async function change(changes) {
   const server = state.servers.find(({ id }) => id === state.server)
   await sgi.ui.setRunning(state.status === 'ready')
   await sgi.ui.setStatus(
-    state.status === 'ready' ? `Connected to ${server?.name ?? 'Discord'}` : (state.problem ?? null),
+    state.status === 'ready' ? t('Connected to {server}', { server: server?.name ?? 'Discord' }) : (state.problem ?? null),
   )
   await sgi.ui.send('state', await overview())
 }
@@ -66,12 +67,12 @@ async function discord(method, path, body, auth = token) {
     },
     body: body && JSON.stringify(body),
   })
-  if (response.status === 401) throw new Error(FATAL[4004])
+  if (response.status === 401) throw new Error(t(FATAL[4004]))
   if (!response.ok) {
     const { status } = response
     // With too many requests it says how long to wait, in seconds.
     const { retry_after: wait } = status === 429 ? await response.json().catch(() => ({})) : {}
-    throw Object.assign(new Error(`Discord answered ${status}`), { status, retryAfter: wait && Math.ceil(wait * 1000) })
+    throw Object.assign(new Error(t('Discord answered {code}', { code: status })), { status, retryAfter: wait && Math.ceil(wait * 1000) })
   }
   return response.status === 204 ? null : response.json()
 }
@@ -140,35 +141,43 @@ async function nameOf(appId) {
       appids_filter: [appId],
     })
     .catch(() => null)
-  return reply?.message?.games?.find(game => game.appid === appId)?.name || `App ${appId}`
+  return reply?.message?.games?.find(game => game.appid === appId)?.name || t('App {id}', { id: appId })
 }
 
 // ---- SGI's own features ----
 
 const FEATURES = {
   cardFarming: {
-    name: 'Card Farming',
-    nothing: 'There was nothing to farm. Either no games have card drops left, or your settings skip them.',
-    line: ({ cardsDropped, games }) => `${count(cardsDropped, 'card')} dropped, farming ${count(games.length, 'game')}`,
-    stats: ({ cardsDropped }) => `**Cards dropped:** ${cardsDropped}`,
-    game: game => `${plain(game.name)}: ${count(game.dropsLeft, 'drop')} left`,
+    name: later('Card Farming'),
+    nothing: later('There was nothing to farm. Either no games have card drops left, or your settings skip them.'),
+    line: ({ cardsDropped, games }) =>
+      [
+        many('{count} card dropped', '{count} cards dropped', cardsDropped),
+        many('farming {count} game', 'farming {count} games', games.length),
+      ].join(', '),
+    stats: ({ cardsDropped }) => `**${t('Cards dropped:')}** ${cardsDropped}`,
+    game: game => `${plain(game.name)}: ${many('{count} drop left', '{count} drops left', game.dropsLeft)}`,
   },
   achievementUnlocker: {
-    name: 'Achievement Unlocker',
-    nothing: 'There was nothing to unlock. Add games to the Achievement Unlocker in SGI first.',
-    line: ({ unlocked, games }) => `${unlocked} unlocked, working on ${count(games.length, 'game')}`,
-    stats: ({ unlocked }) => `**Unlocked:** ${unlocked}`,
-    game: game => `${plain(game.name)}: ${game.achievementsLeft} to go`,
+    name: later('Achievement Unlocker'),
+    nothing: later('There was nothing to unlock. Add games to the Achievement Unlocker in SGI first.'),
+    line: ({ unlocked, games }) =>
+      [
+        many('{count} unlocked', '{count} unlocked', unlocked),
+        many('working on {count} game', 'working on {count} games', games.length),
+      ].join(', '),
+    stats: ({ unlocked }) => `**${t('Unlocked:')}** ${unlocked}`,
+    game: game => `${plain(game.name)}: ${many('{count} to go', '{count} to go', game.achievementsLeft)}`,
   },
   autoIdle: {
-    name: 'Automatic Idler',
-    nothing: 'There was nothing to idle. Add games to the Automatic Idler in SGI first.',
-    line: ({ games }) => `Idling ${count(games.length, 'game')}`,
+    name: later('Automatic Idler'),
+    nothing: later('There was nothing to idle. Add games to the Automatic Idler in SGI first.'),
+    line: ({ games }) => many('Idling {count} game', 'Idling {count} games', games.length),
   },
 }
 
 const toggle = (feature, { running }, panel) =>
-  button(running ? 'Stop' : 'Start', `${running ? 'stop' : 'start'}:${feature}:${panel}`)
+  button(running ? t('Stop') : t('Start'), `${running ? 'stop' : 'start'}:${feature}:${panel}`)
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
 
@@ -179,7 +188,7 @@ async function startFeature(feature) {
     await sgi.features.start(feature)
   } catch (error) {
     if (error.code === 'needs_cookies') {
-      return "Card Farming isn't connected yet. Open it in SGI and connect it once, then try again."
+      return t("Card Farming isn't connected yet. Open it in SGI and connect it once, then try again.")
     }
     throw error
   }
@@ -187,7 +196,7 @@ async function startFeature(feature) {
   for (let i = 0; i < 4; i++) {
     await wait(1500)
     const { running, games } = (await sgi.features.get())[feature]
-    if (!running) return FEATURES[feature].nothing
+    if (!running) return t(FEATURES[feature].nothing)
     if (games.length > 0) break
   }
   return null
@@ -196,19 +205,21 @@ async function startFeature(feature) {
 // One feature's numbers and games.
 async function featurePanel(feature, problem) {
   const state = (await sgi.features.get())[feature]
-  const { name, stats, game } = FEATURES[feature]
+  const { stats, game } = FEATURES[feature]
+  const name = t(FEATURES[feature].name)
+  const isOff = t('Not running.')
   const { running, games, startedAt, waiting } = state
-  const numbers = [stats(state), `**Games waiting:** ${waiting}`, `**Started:** <t:${Math.floor(startedAt / 1000)}:R>`]
-  const top = `# ${name}\n${problem ?? (running ? numbers.join('\n') : 'Not running.')}`
+  const numbers = [stats(state), `**${t('Games waiting:')}** ${waiting}`, `**${t('Started:')}** <t:${Math.floor(startedAt / 1000)}:R>`]
+  const top = `# ${name}\n${problem ?? (running ? numbers.join('\n') : isOff)}`
   return {
     title: name,
-    text: problem ?? (running ? FEATURES[feature].line(state) : 'Not running.'),
+    text: problem ?? (running ? FEATURES[feature].line(state) : isOff),
     color: problem ? COLORS.bad : running ? COLORS.good : undefined,
     blocks: [
       running && games.length > 0 ? beside(top, picture(games[0].appId)) : words(top),
       line,
-      ...(running ? [words(games.length > 0 ? list(games.map(game), 15) : 'Getting started...'), line] : []),
-      row(button('Refresh', `show::${feature}`), toggle(feature, state, feature)),
+      ...(running ? [words(games.length > 0 ? list(games.map(game), 15) : t('Getting started...')), line] : []),
+      row(button(t('Refresh'), `show::${feature}`), toggle(feature, state, feature)),
     ],
   }
 }
@@ -221,26 +232,26 @@ async function statusPanel(problem) {
     ownedGames().catch(() => []),
   ])
   const games = idling.map(id => {
-    const name = plain(started[id]?.name ?? all.find(game => game.appId === id)?.name ?? `App ${id}`)
+    const name = plain(started[id]?.name ?? all.find(game => game.appId === id)?.name ?? t('App {id}', { id }))
     return started[id] ? `${name}: ${howLong(now() - started[id].since)}` : name
   })
   const busy = Object.entries(FEATURES).filter(([id]) => features[id].running)
   return {
     title: 'Steam Game Idler',
-    text: problem ?? [`${idling.length} idling`, ...busy.map(([, { name }]) => `${name} running`)].join(', '),
+    text: problem ?? [many('{count} idling', '{count} idling', idling.length), ...busy.map(([, { name }]) => t('{feature} running', { feature: t(name) }))].join(', '),
     color: problem ? COLORS.bad : idling.length > 0 || busy.length > 0 ? COLORS.good : undefined,
     blocks: [
       words(`# Steam Game Idler${problem ? `\n${problem}` : ''}`),
       line,
       ...Object.entries(FEATURES).map(([id, { name, line }]) =>
         beside(
-          `### ${name}\n${features[id].running ? line(features[id]) : 'Not running'}`,
+          `### ${t(name)}\n${features[id].running ? line(features[id]) : t('Not running')}`,
           toggle(id, features[id], 'status'),
         ),
       ),
       line,
-      words(idling.length === 0 ? '### Nothing is idling' : `### Idling ${idling.length} of 32\n${list(games, 20)}`),
-      row(button('Refresh', 'show::status')),
+      words(idling.length === 0 ? `### ${t('Nothing is idling')}` : `### ${t('Idling {count} of 32', { count: idling.length })}\n${list(games, 20)}`),
+      row(button(t('Refresh'), 'show::status')),
     ],
   }
 }
@@ -249,29 +260,37 @@ const panel = (name, problem) => (name === 'status' ? statusPanel(problem) : fea
 
 // ---- Commands ----
 
-const GAME = { type: 3, name: 'game', description: 'The name of the game', autocomplete: true }
-const sub = (name, description, options = []) => ({ type: 1, name, description, options })
+// The commands' names are English in every language, since that's what the docs and people helping each other use.
+// Discord refuses all of them if one description is too long.
+const about = text => t(text).slice(0, 100)
+const sub = (name, description, options = []) => ({ type: 1, name, description: about(description), options })
 // Hidden from everyone but server admins. That's only to keep the list tidy: whoever can see them, the
 // bot answers its owner and nobody else (see onInteraction).
-const describe = (name, description, options = []) => ({ name, description, options, default_member_permissions: '0' })
+const describe = (name, description, options = []) => ({
+  name,
+  description: about(description),
+  options,
+  default_member_permissions: '0',
+})
 const feature = (description, required) => ({
   type: 3,
   name: 'feature',
-  description,
+  description: about(description),
   required,
-  choices: Object.entries(FEATURES).map(([value, { name }]) => ({ name, value })),
+  choices: Object.entries(FEATURES).map(([value, { name }]) => ({ name: t(name), value })),
 })
-const COMMANDS = [
-  describe('status', "See what's idling and running, with buttons to control it", [
-    feature('See more about one feature', false),
+const game = () => ({ type: 3, name: 'game', description: about(later('The name of the game')), autocomplete: true })
+const allCommands = () => [
+  describe('status', later("See what's idling and running, with buttons to control it"), [
+    feature(later('See more about one feature'), false),
   ]),
-  describe('start', "Start one of SGI's features", [feature('What to start', true)]),
-  describe('stop', "Stop one of SGI's features", [feature('What to stop', true)]),
-  describe('idle', 'Idle your Steam games', [
-    sub('start', 'Start idling a game', [{ ...GAME, required: true }]),
-    sub('stop', 'Stop one game, or all the ones started from Discord', [GAME]),
+  describe('start', later("Start one of SGI's features"), [feature(later('What to start'), true)]),
+  describe('stop', later("Stop one of SGI's features"), [feature(later('What to stop'), true)]),
+  describe('idle', later('Idle your Steam games'), [
+    sub('start', later('Start idling a game'), [{ ...game(), required: true }]),
+    sub('stop', later('Stop one game, or all the ones started from Discord'), [game()]),
   ]),
-  describe('setup', 'Choose what to get notified about, and where'),
+  describe('setup', later('Choose what to get notified about, and where')),
 ]
 
 // The Automatic Idler has no numbers of its own, so the whole picture is more useful.
@@ -291,19 +310,22 @@ async function stop(feature, show) {
 const commands = {
   async 'idle start'(text) {
     const found = findGames(await ownedGames(), text)
-    if (found.length === 0) return { text: `You don't own a game called "${plain(text)}".`, color: COLORS.bad }
+    if (found.length === 0) return { text: t('You don\'t own a game called "{game}".', { game: plain(text) }), color: COLORS.bad }
     const game = found[0]
     if (found.length > 1 && game.name.toLowerCase() !== text.trim().toLowerCase()) {
-      return { text: `Which one? ${found.slice(0, 5).map(({ name }) => plain(name)).join(', ')}${found.length > 5 ? ' and more' : ''}` }
+      return { text: t(found.length > 5 ? later('Which one? {games} and more') : later('Which one? {games}'), {
+          games: found.slice(0, 5).map(({ name }) => plain(name)).join(', '),
+        }),
+      }
     }
     const name = plain(game.name)
     const { started } = await mine()
-    if (started[game.appId]) return { text: `${name} is already idling.`, appId: game.appId }
+    if (started[game.appId]) return { text: t('{game} is already idling.', { game: name }), appId: game.appId }
     const idling = await setMine({ ...started, [game.appId]: { name: game.name, since: now() } })
     if (!idling.includes(game.appId)) {
-      return { text: `${name} is waiting for a free place. Steam allows 32 games at once.`, appId: game.appId }
+      return { text: t('{game} is waiting for a free place. Steam allows 32 games at once.', { game: name }), appId: game.appId }
     }
-    return { text: `Started ${name}. ${idling.length} idling.`, color: COLORS.good, appId: game.appId }
+    return { text: `${t('Started {game}.', { game: name })} ${many('{count} idling.', '{count} idling.', idling.length)}`, color: COLORS.good, appId: game.appId }
   },
   async 'idle stop'(text) {
     const { started, idling } = await mine()
@@ -312,19 +334,19 @@ const commands = {
       return {
         text:
           idling.length > 0
-            ? `Nothing was started from Discord. SGI is idling other games, which you can see with ${command('status')}.`
-            : 'Nothing is idling.',
+            ? t('Nothing was started from Discord. SGI is idling other games, which you can see with {command}.', { command: command('status') })
+            : t('Nothing is idling.'),
       }
     }
     if (!text) {
       await setMine({})
-      return { text: `Stopped ${names.map(({ name }) => plain(name)).join(', ')}.` }
+      return { text: t('Stopped {games}.', { games: names.map(({ name }) => plain(name)).join(', ') }) }
     }
     const [game] = findGames(names, text)
-    if (!game) return { text: `"${plain(text)}" wasn't started from Discord.`, color: COLORS.bad }
+    if (!game) return { text: t('"{game}" wasn\'t started from Discord.', { game: plain(text) }), color: COLORS.bad }
     const { [game.appId]: _, ...rest } = started
     await setMine(rest)
-    return { text: `Stopped ${plain(game.name)}.`, appId: game.appId }
+    return { text: t('Stopped {games}.', { games: plain(game.name) }), appId: game.appId }
   },
   status: feature => panel(panelFor(feature)),
   start: feature => start(feature, panelFor(feature)),
@@ -337,7 +359,7 @@ async function attempt(name, work) {
   } catch (error) {
     console.warn(`${name}: ${error.message}`)
     return {
-      text: "That didn't work. SGI may be reconnecting to Steam, so try again in a minute.",
+      text: t("That didn't work. SGI may be reconnecting to Steam, so try again in a minute."),
       color: COLORS.bad,
     }
   }
@@ -378,7 +400,7 @@ async function trySetup(work) {
     return await work()
   } catch (error) {
     console.warn(`setup: ${error.message}`)
-    return [{ text: `That didn't work. Try again in a minute with ${command('setup')}.`, color: COLORS.bad }]
+    return [{ text: t("That didn't work. Try again in a minute with {command}.", { command: command('setup') }), color: COLORS.bad }]
   }
 }
 
@@ -398,7 +420,7 @@ async function onInteraction(interaction) {
     if (interaction.type === 4) return answer(interaction, { type: 8, data: { choices: [] } })
     return answer(interaction, {
       type: 4,
-      data: { content: 'Only the person this bot belongs to can use it.', flags: 64 },
+      data: { content: t('Only the person this bot belongs to can use it.'), flags: 64 },
     })
   }
   if (interaction.type === 3) return onButton(interaction)
@@ -434,7 +456,7 @@ async function onInteraction(interaction) {
   // Discord only waits 3 seconds, so say it's being worked on and fill in the answer after.
   await answer(interaction, { type: 5 })
   const reply = await attempt(name, () => commands[name](text))
-  await remember(`/${name}${text && ` ${FEATURES[text]?.name ?? text}`}`, reply)
+  await remember(`/${name}${text && ` ${FEATURES[text] ? t(FEATURES[text].name) : text}`}`, reply)
   await fillIn(interaction, reply)
 }
 
@@ -452,7 +474,10 @@ async function onButton(interaction) {
   const work = { show: () => panel(show), start: () => start(feature, show), stop: () => stop(feature, show) }[action]
   if (!work) return
   const reply = await attempt(id, work)
-  if (action !== 'show') await remember(`${action === 'start' ? 'Start' : 'Stop'} ${FEATURES[feature].name}`, reply)
+  if (action !== 'show') {
+    const name = t(FEATURES[feature].name)
+    await remember(action === 'start' ? t('Start {feature}', { feature: name }) : t('Stop {feature}', { feature: name }), reply)
+  }
   await fillIn(interaction, reply)
 }
 
@@ -501,7 +526,7 @@ function connect() {
     socket = null
     notices.gone()
     clearInterval(heartbeat)
-    if (FATAL[code]) return change({ status: 'problem', problem: FATAL[code] })
+    if (FATAL[code]) return change({ status: 'problem', problem: t(FATAL[code]) })
     // Discord no longer knows this session, so start a new one.
     if (code === 4007 || code === 4009) session = null
     retryTimer = setTimeout(connect, retryIn)
@@ -552,7 +577,11 @@ function showPresence() {
   presenceTimer = setTimeout(async () => {
     const current = socket
     const { idling, paused } = await sgi.idle.get()
-    const text = paused ? 'Paused' : idling.length > 0 ? `Idling ${count(idling.length, 'game')}` : 'Watching over SGI'
+    const text = paused
+      ? t('Paused')
+      : idling.length > 0
+        ? many('Idling {count} game', 'Idling {count} games', idling.length)
+        : t('Watching over SGI')
     if (state.status !== 'ready' || text === presence || socket !== current) return
     presence = text
     const activity = { name: 'Custom Status', type: 4, state: text }
@@ -593,7 +622,7 @@ async function findOwner() {
   const { owner, team } = await discord('GET', '/applications/@me')
   // A bot can belong to a team, which has an owner of its own.
   const id = team?.owner_user_id ?? owner?.id
-  if (!id) throw new Error("Discord didn't say who the bot belongs to.")
+  if (!id) throw new Error(t("Discord didn't say who the bot belongs to."))
   const user = team?.members?.find(member => member.user.id === id)?.user ?? owner
   return { id, name: user.global_name || user.username }
 }
@@ -622,13 +651,17 @@ async function refreshServers() {
   }
 }
 
+async function addCommands(server) {
+  const registered = await discord('PUT', `/applications/${state.bot.id}/guilds/${server}/commands`, allCommands())
+  if (Array.isArray(registered)) setCommandIds(registered)
+}
+
 async function chooseServer(id) {
-  if (!state.servers.some(server => server.id === id)) throw new Error("The bot isn't in that server.")
+  if (!state.servers.some(server => server.id === id)) throw new Error(t("The bot isn't in that server."))
   if (state.server && state.server !== id) {
     await discord('PUT', `/applications/${state.bot.id}/guilds/${state.server}/commands`, []).catch(() => {})
   }
-  const registered = await discord('PUT', `/applications/${state.bot.id}/guilds/${id}/commands`, COMMANDS)
-  if (Array.isArray(registered)) setCommandIds(registered)
+  await addCommands(id)
   await sgi.storage.set('server', id)
   // The channel is in the other server.
   if (state.server && state.server !== id) await notices.save({ channel: null, isDone: false, problem: null })
@@ -648,15 +681,15 @@ async function overview() {
     ...state,
     idling: idling.map(appId => ({
       appId,
-      name: started[appId]?.name ?? all.find(game => game.appId === appId)?.name ?? `App ${appId}`,
+      name: started[appId]?.name ?? all.find(game => game.appId === appId)?.name ?? t('App {id}', { id: appId }),
       // Whether it was started from Discord.
       ours: appId in started,
     })),
     features: Object.entries(FEATURES).map(([id, { name, line }]) => ({
       id,
-      name,
+      name: t(name),
       running: features?.[id].running ?? false,
-      line: features?.[id].running ? line(features[id]) : 'Not running',
+      line: features?.[id].running ? line(features[id]) : t('Not running'),
     })),
     log: await sgi.storage.get('log', []),
     notices: {
@@ -674,7 +707,7 @@ sgi.ui.handle('connect', async pasted => {
   const next = String(pasted).trim().replace(/^Bot\s+/i, '')
   // A token has three parts. The client secret, the easiest thing to copy by mistake, has one.
   if (next.split('.').length !== 3) {
-    throw new Error("That isn't a bot token. Copy it from the Bot page, not the OAuth2 page.")
+    throw new Error(t("That isn't a bot token. Copy it from the Bot page, not the OAuth2 page."))
   }
   const me = await discord('GET', '/users/@me', undefined, next)
   await sgi.secrets.set('token', next)
@@ -714,6 +747,11 @@ sgi.ui.handle('stopAll', async () => {
 })
 
 sgi.on('idle-changed', showPresence)
+sgi.on('language-changed', async () => {
+  showPresence()
+  if (state.status === 'ready') await addCommands(state.server).catch(error => console.warn(`commands: ${error.message}`))
+  await change({})
+})
 // "Stop" on SGI's Idling page.
 sgi.on('idle-stopped', () => sgi.storage.set('started', {}).then(() => change({})))
 

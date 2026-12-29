@@ -1,12 +1,13 @@
 // Choosing what's in an offer. Used for a new one and for countering one.
 
+import { later, many, t } from '../translate.js'
 import { drawItem, warning } from './card.js'
-import { about, askAgain, button, face, make, pictureOf, plural, say, setCurrency, show, warningText } from './dom.js'
+import { about, askAgain, button, face, givesWhat, holdText, make, pictureOf, say, setCurrency, show, warningText } from './dom.js'
 import { icon } from './icons.js'
 
 const KINDS = [
-  { id: 'cards', name: 'Trading cards', appId: '753', has: item => item.card },
-  { id: 'steam', name: 'Other Steam items', appId: '753', has: item => !item.card },
+  { id: 'cards', name: later('Trading cards'), appId: '753', has: item => item.card },
+  { id: 'steam', name: later('Other Steam items'), appId: '753', has: item => !item.card },
   { id: '730', name: 'Counter-Strike 2', appId: '730', has: () => true },
   { id: '440', name: 'Team Fortress 2', appId: '440', has: () => true },
   { id: '570', name: 'Dota 2', appId: '570', has: () => true },
@@ -32,19 +33,19 @@ export function openEditor({ person, counterTo, give = [], get = [], back, onBac
   // By asset id, so the same one can't be in it twice.
   const start = items => new Map(items.filter(item => !item.missing).map(item => [item.assetId, item]))
   const sides = {
-    give: { title: 'Your items', steamId: null, chosen: start(give) },
-    get: { title: `${person.name}\u2019s items`, steamId: person.steamId, chosen: start(get) },
+    give: { title: t('Your items'), steamId: null, chosen: start(give) },
+    get: { title: t('{name}\u2019s items', { name: person.name }), steamId: person.steamId, chosen: start(get) },
   }
 
   // ---- One side's items ----
 
   function drawSide(side) {
     const grid = make('div.grid')
-    const search = make('input.sgi-input', { type: 'search', placeholder: 'Search', 'aria-label': `Search ${side.title}` })
+    const search = make('input.sgi-input', { type: 'search', placeholder: t('Search'), 'aria-label': `${t('Search')}: ${side.title}` })
     const kinds = make(
       'select.sgi-select',
-      { 'aria-label': 'Kind of items' },
-      ...KINDS.map(kind => make('option', { value: kind.id }, kind.name)),
+      { 'aria-label': t('Kind of items') },
+      ...KINDS.map(kind => make('option', { value: kind.id }, t(kind.name))),
     )
     let shown = SHOWN
     let loads = 0
@@ -80,9 +81,9 @@ export function openEditor({ person, counterTo, give = [], get = [], back, onBac
       })
       grid.replaceChildren(
         ...cells,
-        ...(stacks.length === 0 ? [make('p.quiet', {}, wanted ? 'Nothing by that name.' : 'Nothing here to trade.')] : []),
+        ...(stacks.length === 0 ? [make('p.quiet', {}, wanted ? t('Nothing by that name.') : t('Nothing here to trade.'))] : []),
         ...(stacks.length > shown
-          ? [button(`Show ${Math.min(SHOWN, stacks.length - shown)} more`, () => {
+          ? [button(t('Show {count} more', { count: Math.min(SHOWN, stacks.length - shown) }), () => {
               shown += SHOWN
               drawGrid()
             })]
@@ -94,7 +95,7 @@ export function openEditor({ person, counterTo, give = [], get = [], back, onBac
       const mine = ++loads
       shown = SHOWN
       items = null
-      grid.replaceChildren(make('span.sgi-spinner', { role: 'status', 'aria-label': 'Loading' }))
+      grid.replaceChildren(make('span.sgi-spinner', { role: 'status', 'aria-label': t('Loading') }))
       const { appId } = KINDS.find(kind => kind.id === kinds.value)
       try {
         const found = await sgi.background.call('items', { steamId: side.steamId, appId })
@@ -126,17 +127,18 @@ export function openEditor({ person, counterTo, give = [], get = [], back, onBac
   const summary = make('footer.sgi-card.summary')
   const warnings = make('div.warnings')
   const failure = make('div.warnings', { role: 'alert' })
-  const note = make('input.sgi-input', { placeholder: 'Add a message', maxLength: 128, 'aria-label': 'Message' })
-  const send = button(counterTo ? 'Send counter offer' : 'Send offer', () => void submit(), { kind: 'primary' })
+  const note = make('input.sgi-input', { placeholder: t('Add a message'), maxLength: 128, 'aria-label': t('Message') })
+  const sendText = counterTo ? t('Send counter offer') : t('Send offer')
+  const send = button(sendText, () => void submit(), { kind: 'primary' })
   let changes = 0
 
   const listOf = (side, items) =>
     make(
       'div.picked',
       {},
-      make('span.quiet', {}, side === sides.give ? 'You give' : 'You get'),
+      make('span.quiet', {}, side === sides.give ? t('You give') : t('You get')),
       items.length === 0
-        ? make('span.quiet', {}, 'Nothing yet')
+        ? make('span.quiet', {}, t('Nothing yet'))
         : make(
             'div.items',
             {},
@@ -144,7 +146,7 @@ export function openEditor({ person, counterTo, give = [], get = [], back, onBac
               make(
                 'button',
                 {
-                  title: 'Press to take it out',
+                  title: t('Press to take it out'),
                   onclick: () => {
                     side.chosen.delete(item.assetId)
                     changed()
@@ -175,7 +177,7 @@ export function openEditor({ person, counterTo, give = [], get = [], back, onBac
     failure.replaceChildren()
     send.disabled = giving.length + getting.length === 0
     send.className = 'sgi-button primary'
-    send.replaceChildren(counterTo ? 'Send counter offer' : 'Send offer')
+    send.replaceChildren(sendText)
     drawSummary(giving, getting)
     if (send.disabled) return
     try {
@@ -183,7 +185,7 @@ export function openEditor({ person, counterTo, give = [], get = [], back, onBac
       if (mine !== changes) return
       setCurrency(advice.currency)
       drawSummary(advice.give, advice.get)
-      const holds = person.holdDays > 0 ? [`Steam would hold the items for ${person.holdDays} days.`] : []
+      const holds = person.holdDays > 0 ? [holdText(person.holdDays)] : []
       const notes = [...advice.warnings.map(warningText), ...holds]
       if (notes.length > 0) warnings.replaceChildren(warning(notes))
     } catch (error) {
@@ -193,7 +195,7 @@ export function openEditor({ person, counterTo, give = [], get = [], back, onBac
 
   async function submit() {
     const [giving, getting] = [chosenIn(sides.give), chosenIn(sides.get)]
-    if (giving.length > 0 && !askAgain(send, `Give ${plural(giving.length, 'item')}?`)) return
+    if (giving.length > 0 && !askAgain(send, givesWhat(giving.length))) return
     send.disabled = true
     failure.replaceChildren()
     try {
@@ -205,27 +207,27 @@ export function openEditor({ person, counterTo, give = [], get = [], back, onBac
         note: note.value.trim(),
         counterTo,
       })
-      say(outcome === 'confirm' ? 'Now confirm it in the Steam app to send it.' : 'Offer sent')
+      say(outcome === 'confirm' ? t('Now confirm it in the Steam app to send it.') : t('Offer sent'))
       onSent()
     } catch (error) {
       // Stays until something changes: it's too much to read in passing.
-      failure.replaceChildren(make('p.sgi-notice.danger', {}, `Not sent. ${error.message}`))
+      failure.replaceChildren(make('p.sgi-notice.danger', {}, t('Not sent. {reason}', { reason: error.message })))
       send.disabled = false
     }
   }
 
   const swaps = button(
-    'Find card swaps',
+    t('Find card swaps'),
     async () => {
       swaps.disabled = true
       try {
         const found = await sgi.background.call('swaps', person.steamId)
-        if (found.give.length === 0) say('No spare cards you could swap so that you both gain.')
+        if (found.give.length === 0) say(t('No spare cards you could swap so that you both gain.'))
         else {
           for (const item of found.give) sides.give.chosen.set(item.assetId, item)
           for (const item of found.get) sides.get.chosen.set(item.assetId, item)
           changed()
-          say(`Found ${plural(found.give.length, 'fair swap')}`)
+          say(many('Found {count} fair swap', 'Found {count} fair swaps', found.give.length))
         }
       } catch (error) {
         say(error.message)

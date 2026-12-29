@@ -1,5 +1,6 @@
 // Connecting a bot, picking a server, and what to do when Discord can't be reached.
 
+import { many, rich, t } from '../translate.js'
 import { act, button, link, make } from './dom.js'
 import { icon } from './icons.js'
 
@@ -18,8 +19,8 @@ const preview = () =>
       make(
         'div',
         {},
-        make('div.name', {}, make('b', {}, 'Your bot'), make('span.app', {}, 'APP')),
-        make('div.answer', {}, 'Started ', make('b', {}, 'Portal 2'), '. 3 idling.'),
+        make('div.name', {}, make('b', {}, t('Your bot')), make('span.app', {}, t('APP'))),
+        make('div.answer', {}, ...rich('Started {game}.', { game: make('b', {}, 'Portal 2') }), ' ', many('{count} idling.', '{count} idling.', 3)),
       ),
     ),
   )
@@ -27,8 +28,8 @@ const preview = () =>
 const step = (title, text, ...more) => make('li', {}, make('div.title', {}, title), make('p.quiet', {}, text), ...more)
 
 export function drawSetup() {
-  const input = make('input.sgi-input', { type: 'password', placeholder: 'Paste your bot token', 'aria-label': 'Bot token' })
-  const connect = button('Connect', () => act(connect, () => sgi.background.call('connect', input.value)), { kind: 'primary' })
+  const input = make('input.sgi-input', { type: 'password', placeholder: t('Paste your bot token'), 'aria-label': t('Bot token') })
+  const connect = button(t('Connect'), () => act(connect, () => sgi.background.call('connect', input.value)), { kind: 'primary' })
   // A handler set this way must not return false: that cancels the key, whatever it was.
   input.onkeydown = event => {
     if (event.key === 'Enter') connect.click()
@@ -39,10 +40,10 @@ export function drawSetup() {
     make(
       'section.pitch',
       {},
-      make('h1', {}, 'Control SGI from Discord'),
-      make('p.quiet', {}, 'Get notified about card drops, achievements and free games, and start or stop SGI\u2019s features from any device with Discord on it.'),
+      make('h1', {}, t('Control SGI from Discord')),
+      make('p.quiet', {}, t('Get notified about card drops, achievements and free games, and start or stop SGI\u2019s features from any device with Discord on it.')),
       preview(),
-      make('p.safe', {}, icon('shield'), 'The bot is your own, and it only answers you.'),
+      make('p.safe', {}, icon('shield'), t('The bot is your own, and it only answers you.')),
     ),
     make(
       'section.sgi-card',
@@ -50,15 +51,21 @@ export function drawSetup() {
       make(
         'ol.steps',
         {},
-        step(link('Create an app on Discord', `${APPS}?new_application=true`), 'Give it any name, then press Create. That\u2019s what your bot will be called.'),
-        step(link('Open your app\u2019s Bot page', `${APPS}/select/bot`), 'Press Reset Token, then copy the token it shows. You only get to see it once.'),
+        step(link(t('Create an app on Discord'), `${APPS}?new_application=true`), t('Give it any name, then press Create. That\u2019s what your bot will be called.')),
+        step(link(t('Open your app\u2019s Bot page'), `${APPS}/select/bot`), t('Press Reset Token, then copy the token it shows. You only get to see it once.')),
         step(
-          'Paste the token here',
-          'It works like a password, so never share it. SGI keeps it in your system\u2019s secure storage.',
+          t('Paste the token here'),
+          t('It works like a password, so never share it. SGI keeps it in your system\u2019s secure storage.'),
           make('div.row', {}, input, connect),
         ),
       ),
-      make('p.quiet.guide', {}, 'Want pictures? ', link('This guide', 'https://discordjs.guide/legacy/preparations/app-setup'), ' shows the same steps.'),
+      make(
+        'p.quiet.guide',
+        {},
+        ...rich('Want pictures? {link} shows the same steps.', {
+          link: link(t('This guide'), 'https://discordjs.guide/legacy/preparations/app-setup'),
+        }),
+      ),
     ),
   )
 }
@@ -68,7 +75,7 @@ export function drawServers({ bot, server, servers }, onBack) {
   const none = servers.length === 0
   const rows = servers.map(({ id, name, picture }) => {
     const isCurrent = id === server
-    const pick = button(isCurrent ? 'Connected' : 'Use this one', () => act(pick, () => sgi.background.call('choose', id)), { kind: 'small' })
+    const pick = button(isCurrent ? t('Connected') : t('Use this one'), () => act(pick, () => sgi.background.call('choose', id)), { kind: 'small' })
     pick.disabled = isCurrent
     return make('div', {}, make('div.row.server', {}, badge({ name, picture }), make('b.grow', {}, name), pick))
   })
@@ -78,15 +85,15 @@ export function drawServers({ bot, server, servers }, onBack) {
     make(
       'div',
       {},
-      make('h1', {}, none ? `Add ${bot.name} to your server` : 'Pick a server'),
-      make('p.quiet', {}, none ? 'This page moves on by itself once the bot has joined.' : 'Commands only work in the one you pick. A private server of your own is best.'),
+      make('h1', {}, none ? t('Add {bot} to your server', { bot: bot.name }) : t('Pick a server')),
+      make('p.quiet', {}, none ? t('This page moves on by itself once the bot has joined.') : t('Commands only work in the one you pick. A private server of your own is best.')),
     ),
     rows.length > 0 && make('div.sgi-card.servers', {}, ...rows),
     make(
       'div.row',
       {},
-      button('Add to a server', () => sgi.background.call('invite'), { kind: none ? 'primary' : '' }),
-      onBack ? button('Back', onBack, { kind: 'ghost' }) : button('Use a different bot', () => sgi.background.call('forget'), { kind: 'ghost' }),
+      button(t('Add to a server'), () => sgi.background.call('invite'), { kind: none ? 'primary' : '' }),
+      onBack ? button(t('Back'), onBack, { kind: 'ghost' }) : button(t('Use a different bot'), () => sgi.background.call('forget'), { kind: 'ghost' }),
     ),
   )
 }
@@ -106,11 +113,11 @@ export const drawTrouble = ({ problem }) =>
     'div.single',
     {},
     make('span.trouble', {}, icon('warning')),
-    make('div', {}, make('h1', {}, 'Discord isn\u2019t connected'), make('p.quiet', {}, problem)),
+    make('div', {}, make('h1', {}, t('Discord isn\u2019t connected')), make('p.quiet', {}, problem)),
     make(
       'div.row',
       {},
-      button('Try again', () => sgi.background.call('retry'), { kind: 'primary' }),
-      button('Set up again', () => sgi.background.call('forget'), { kind: 'ghost' }),
+      button(t('Try again'), () => sgi.background.call('retry'), { kind: 'primary' }),
+      button(t('Set up again'), () => sgi.background.call('forget'), { kind: 'ghost' }),
     ),
   )

@@ -1,5 +1,6 @@
 // Your own offers, until they're answered.
 
+import { t } from '../translate.js'
 import { act, drawOffer } from './card.js'
 import { button, empty, make, setCurrency, show } from './dom.js'
 
@@ -16,14 +17,16 @@ function draw({ sent, problem, currency }) {
         // The warnings are about accepting one.
         { ...offer, rating: null, warnings: [] },
         {
-          status: offer.state === NEEDS_CONFIRMING ? 'Confirm it in the Steam app' : 'Waiting for an answer',
-          right: [button('Cancel offer', event => act(event, () => sgi.background.call('cancel', offer.id)), { kind: 'danger' })],
+          status: offer.state === NEEDS_CONFIRMING ? t('Confirm it in the Steam app') : t('Waiting for an answer'),
+          right: [button(t('Cancel offer'), event => act(event, () => sgi.background.call('cancel', offer.id)), { kind: 'danger' })],
         },
       ),
     ),
-    sent.length === 0 && !problem && empty('exchange', 'None of your offers are waiting for an answer.'),
+    sent.length === 0 && !problem && empty('exchange', t('None of your offers are waiting for an answer.')),
   )
 }
 
+const refresh = async () => draw(await sgi.background.call('offers'))
 sgi.on('offers', draw)
-draw(await sgi.background.call('offers'))
+sgi.on('language-changed', refresh)
+await refresh()

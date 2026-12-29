@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import { readEntry } from './lib/entry.mjs'
 import { readList } from './lib/list.mjs'
+import { isTranslation } from './lib/locales.mjs'
 
 const [, , mode, value] = process.argv
 const idOf = file => /^plugins\/([^/]+)\.json$/.exec(file)?.[1]
@@ -16,7 +17,9 @@ if (mode === 'since') {
   const misplaced = changed.find(file => file.startsWith('plugins/') && !idOf(file))
   if (misplaced) throw new Error(`${misplaced} has to be named plugins/<id>.json.`)
   // A change to a plugin kept here counts too, even if its version was forgotten: the check says so.
+  // Not its translations: those are collected for the next version (locales.mjs checks them).
   const here = changed
+    .filter(file => !isTranslation(file))
     .map(file => /^official\/([^/]+)\//.exec(file)?.[1])
     .filter(id => id && fs.existsSync(`plugins/${id}.json`))
   ids = [...new Set([...changed.map(idOf).filter(Boolean), ...here])]

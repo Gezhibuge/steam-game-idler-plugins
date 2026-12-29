@@ -1,7 +1,7 @@
 {
   "id": "trade-manager",
   "name": "Trade Manager",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "author": "Steam Game Idler",
   "description": "Send and answer trade offers, spot bad ones, and swap spare trading cards.",
   "icon": { "image": "icon.svg" },

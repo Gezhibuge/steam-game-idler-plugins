@@ -1,5 +1,6 @@
 // Shows the games background.js found. Titles come from the stores, so they're only ever set as text.
 
+import { rich, t } from '../translate.js'
 import { storeIcon } from './stores.js'
 
 await sgi.ready
@@ -14,16 +15,16 @@ function make(what, props = {}, ...children) {
   return element
 }
 
-const RELATIVE = new Intl.RelativeTimeFormat(sgi.language, { numeric: 'auto' })
+const inWords = (amount, unit) => new Intl.RelativeTimeFormat(sgi.language, { numeric: 'auto' }).format(amount, unit)
 /** "in 3 days", "5 minutes ago" */
 function relative(time) {
   const minutes = (time - Date.now()) / 60000
   const [length, unit] = Math.abs(minutes) < 60 ? [1, 'minute'] : Math.abs(minutes) < 48 * 60 ? [60, 'hour'] : [1440, 'day']
-  return RELATIVE.format(Math.round(minutes / length), unit)
+  return inWords(Math.round(minutes / length), unit)
 }
 /** "today", "in 3 days" */
 const inDays = time =>
-  RELATIVE.format(Math.round((new Date(time).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000), 'day')
+  inWords(Math.round((new Date(time).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000), 'day')
 // A weekday is enough for the coming week.
 const dateOf = time => {
   const day = time - Date.now() < 6 * 86400000 ? { weekday: 'long' } : { day: 'numeric', month: 'long' }
@@ -40,14 +41,14 @@ function card(game, isFree) {
   const when = isFree
     ? game.end &&
       (game.endsThatDay
-        ? make('span.left', {}, `Ends ${inDays(game.end)}`)
-        : make('span.left', { title: dateOf(game.end) }, `Ends ${relative(game.end)}`))
-    : make('span', {}, `Free from ${dateOf(game.start)}`)
+        ? make('span.left', {}, t('Ends {when}', { when: inDays(game.end) }))
+        : make('span.left', { title: dateOf(game.end) }, t('Ends {when}', { when: relative(game.end) })))
+    : make('span', {}, t('Free from {date}', { date: dateOf(game.start) }))
 
   const claimed = make('button.sgi-button.icon.tick', {
     type: 'button',
-    title: game.claimed ? 'Claimed' : 'Mark as claimed',
-    ariaLabel: 'Claimed',
+    title: game.claimed ? t('Claimed') : t('Mark as claimed'),
+    ariaLabel: t('Claimed'),
     ariaPressed: String(game.claimed),
     innerHTML: '<i class="sgi-icon-check"></i>',
     onclick: () => sgi.background.call('claimed', { id: game.id, claimed: !game.claimed }),
@@ -56,8 +57,10 @@ function card(game, isFree) {
     `button.sgi-button${isFree && !game.claimed ? '.primary' : ''}`,
     { type: 'button', onclick: () => sgi.openLink(game.url) },
     isFree && !game.claimed
-      ? `Claim on ${game.store === 'Other stores' ? 'the store' : game.store.split(' ')[0]}`
-      : 'Open store page',
+      ? game.store === 'Other stores'
+        ? t('Claim on the store')
+        : t('Claim on {store}', { store: game.store.split(' ')[0] })
+      : t('Open store page'),
   )
   return make(
     `article${isFree && game.claimed ? '.claimed' : ''}`,
@@ -67,7 +70,7 @@ function card(game, isFree) {
       'div.details',
       {},
       make('b', { title: game.title }, game.title),
-      make('div.facts', {}, make('span.store', {}, storeIcon(game.store), game.store), when),
+      make('div.facts', {}, make('span.store', {}, storeIcon(game.store), t(game.store)), when),
       make('div.buttons', {}, open, isFree && claimed),
     ),
   )
@@ -84,7 +87,7 @@ const section = (title, games, isFree) =>
   games.length > 0 && [make('h2.sgi-title', {}, title), make('div.games', {}, ...games.map(game => card(game, isFree)))]
 
 function draw({ now, later, failed, checkedAt }) {
-  const checkNow = make('button.sgi-button', { type: 'button' }, 'Check now')
+  const checkNow = make('button.sgi-button', { type: 'button' }, t('Check now'))
   checkNow.onclick = () => {
     checkNow.disabled = true
     // Draws this again when it's done, with the button back on.
@@ -110,7 +113,7 @@ function draw({ now, later, failed, checkedAt }) {
         },
       },
       store && storeIcon(store),
-      store ?? 'All',
+      store ? t(store) : t('All'),
       make('span', {}, String(count)),
     )
   page.replaceChildren(
@@ -118,18 +121,20 @@ function draw({ now, later, failed, checkedAt }) {
       make(
         'header',
         {},
-        make('h2.sgi-title', {}, 'Free now'),
+        make('h2.sgi-title', {}, t('Free now')),
         checkedAt &&
           make(
             'span.sgi-muted',
             {},
-            `Checked ${Date.now() - checkedAt < 60000 ? 'just now' : relative(checkedAt)} with `,
-            // Its terms want a link for using its list.
-            make('button.link', { type: 'button', onclick: () => sgi.openLink('https://www.gamerpower.com') }, 'GamerPower'),
+            ...rich('Checked {when} with {link}', {
+              when: Date.now() - checkedAt < 60000 ? t('just now') : relative(checkedAt),
+              // Its terms want a link for using its list.
+              link: make('button.link', { type: 'button', onclick: () => sgi.openLink('https://www.gamerpower.com') }, 'GamerPower'),
+            }),
           ),
         checkNow,
       ),
-      ...(failed ? [make('p.sgi-notice.warning', {}, 'Not every store answered, so something may be missing.')] : []),
+      ...(failed ? [make('p.sgi-notice.warning', {}, t('Not every store answered, so something may be missing.'))] : []),
       stores.length > 1 &&
         make(
           'div.filters',
@@ -139,14 +144,15 @@ function draw({ now, later, failed, checkedAt }) {
         ),
       now.length > 0
         ? make('div.games', {}, ...now.filter(isPicked).map(game => card(game, true)))
-        : make('p.sgi-empty', {}, 'Nothing is free right now. You\u2019ll get a notification when something is.'),
-      ...(section('Coming up', later.filter(isPicked), false) || []),
+        : make('p.sgi-empty', {}, t('Nothing is free right now. You\u2019ll get a notification when something is.')),
+      ...(section(t('Coming up'), later.filter(isPicked), false) || []),
     ].filter(Boolean),
   )
 }
 
 const refresh = async () => draw(await sgi.background.call('games'))
 sgi.on('games', draw)
+sgi.on('language-changed', refresh)
 await refresh()
 // Keeps "ends in 3 hours" true while the page stays open.
 setInterval(refresh, 60 * 1000)

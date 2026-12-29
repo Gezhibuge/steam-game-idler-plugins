@@ -8,14 +8,14 @@
   <body>
     <nav>
       <div id="find">
-        <input id="search" class="sgi-input" type="search" placeholder="Search" aria-label="Search friends and groups" />
-        <button id="add" type="button" class="sgi-button icon" aria-label="Add a friend" title="Add a friend"></button>
+        <input id="search" class="sgi-input" type="search" />
+        <button id="add" type="button" class="sgi-button icon"></button>
       </div>
       <div id="list"></div>
     </nav>
 
     <main>
-      <p id="empty">Pick a friend or group to start chatting.</p>
+      <p id="empty"></p>
       <section id="chat" hidden>
         <header id="who"></header>
         <div id="messages"></div>
@@ -24,10 +24,10 @@
           <div id="picture" hidden></div>
           <div id="field">
             <textarea id="text" rows="1" maxlength="2000"></textarea>
-            <button id="attach" type="button" aria-label="Send a picture" title="Send a picture"></button>
-            <button id="emoticons" type="button" aria-label="Emoticons and stickers" title="Emoticons and stickers"></button>
+            <button id="attach" type="button"></button>
+            <button id="emoticons" type="button"></button>
           </div>
-          <button id="send" aria-label="Send"></button>
+          <button id="send"></button>
           <input id="file" type="file" accept="image/png,image/jpeg,image/gif" hidden />
         </form>
       </section>
@@ -37,10 +37,10 @@
     <div id="menu" role="menu" popover></div>
     <div id="picker" popover>
       <div id="picker-tabs" class="sgi-tabs">
-        <button type="button" data-tab="emoticons">Emoticons</button>
-        <button type="button" data-tab="stickers">Stickers</button>
+        <button type="button" data-tab="emoticons"></button>
+        <button type="button" data-tab="stickers"></button>
       </div>
-      <input id="picker-search" class="sgi-input" type="search" aria-label="Search" />
+      <input id="picker-search" class="sgi-input" type="search" />
       <div id="picker-items"></div>
     </div>
     <dialog id="dialog" class="sgi-dialog"></dialog>

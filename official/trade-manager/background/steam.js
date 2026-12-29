@@ -1,5 +1,7 @@
 // The small things every other file here needs for talking to Steam.
 
+import { t } from '../translate.js'
+
 // SteamIDs are 64-bit. Steam sometimes sends only the account number, which is their low half.
 const BASE = 76561197960265728n
 export const toSteamId = accountId => (BASE + BigInt(accountId)).toString()
@@ -9,12 +11,11 @@ export const isPerson = steamId => String(steamId).startsWith('7656119')
 
 export const me = sgi.account.steamId
 export const now = () => Math.floor(Date.now() / 1000)
-export const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`
 
 export async function steam(method, message = {}) {
   const reply = await sgi.steam.call(`${method}#1`, message)
   if (reply.eResult !== 1) {
-    throw Object.assign(new Error(`Steam said no (${reply.eResult}).`), { eResult: reply.eResult })
+    throw Object.assign(new Error(t('Steam said no ({code}).', { code: reply.eResult })), { eResult: reply.eResult })
   }
   return reply.message
 }
@@ -22,7 +23,7 @@ export async function steam(method, message = {}) {
 export async function webApi(path, query) {
   const url = `https://api.steampowered.com/${path}/?${new URLSearchParams(query)}`
   const response = await sgi.steam.fetch(url)
-  if (!response.ok) throw new Error(`Steam answered ${response.status}`)
+  if (!response.ok) throw new Error(t('Steam answered {code}', { code: response.status }))
   return (await response.json()).response ?? {}
 }
 

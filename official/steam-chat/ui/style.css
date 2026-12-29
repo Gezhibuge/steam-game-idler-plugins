@@ -64,7 +64,8 @@ main { display: flex; min-width: 0; flex: 1; }
 #who .sgi-select { max-width: 160px; margin-right: 6px; }
 /* Under the button instead of over it, where the page would cut it off. */
 #who [data-tooltip]::after { top: calc(100% + 6px); bottom: auto; }
-#who [data-tooltip]:last-child::after { right: 0; left: auto; translate: 0; }
+/* Close to the edge, where a longer one would be cut off. */
+:is(#who, .tools) [data-tooltip]::after { right: 0; left: auto; translate: 0; }
 
 #messages { position: relative; display: flex; min-height: 0; flex: 1; flex-direction: column; overflow-x: hidden; overflow-y: auto; padding: 8px 4px 4px 14px; scrollbar-gutter: stable; }
 /* Pushes a short chat down to the box you type in. */

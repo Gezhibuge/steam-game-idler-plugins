@@ -1,5 +1,6 @@
 // Reading, answering and sending trade offers.
 
+import { later, t } from '../translate.js'
 import { describe, forgetItems, readItem } from './items.js'
 import { toAccountId, toSteamId, webApi } from './steam.js'
 
@@ -44,17 +45,18 @@ function readOffer(raw, aboutOf) {
 
 // Steam often explains a refusal with only a number at the end.
 const REASONS = {
-  11: 'This offer has already been answered or cancelled.',
-  15: 'Steam won\u2019t allow this trade. Their inventory may be private or full, one of you may not be able to trade right now, or their trade link may have changed.',
-  16: 'Steam took too long to answer. Look in Sent before trying again, since the offer may have gone through.',
-  20: 'Steam\u2019s trading is down right now. Try again later.',
-  25: 'You\u2019ve sent this person too many offers. Cancel one first.',
-  26: 'One of these items is no longer there.',
+  11: later('This offer has already been answered or cancelled.'),
+  15: later('Steam won\u2019t allow this trade. Their inventory may be private or full, one of you may not be able to trade right now, or their trade link may have changed.'),
+  16: later('Steam took too long to answer. Look in Sent before trying again, since the offer may have gone through.'),
+  20: later('Steam\u2019s trading is down right now. Try again later.'),
+  25: later('You\u2019ve sent this person too many offers. Cancel one first.'),
+  26: later('One of these items is no longer there.'),
 }
 function explain(error) {
   // It can hold line breaks as HTML.
   const text = error.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
-  return REASONS[text.match(/\((\d+)\)\.?$/)?.[1]] ?? text
+  const reason = REASONS[text.match(/\((\d+)\)\.?$/)?.[1]]
+  return reason ? t(reason) : text
 }
 
 async function post(url, referer, fields) {
@@ -65,7 +67,7 @@ async function post(url, referer, fields) {
   })
   const result = (await response.json().catch(() => null)) ?? {}
   if (!response.ok || result.strError) {
-    throw new Error(result.strError ? explain(result.strError) : `Steam answered ${response.status}`)
+    throw new Error(result.strError ? explain(result.strError) : t('Steam answered {code}', { code: response.status }))
   }
   forgetItems()
   return { ...result, needsConfirming: Boolean(result.needs_mobile_confirmation || result.needs_email_confirmation) }

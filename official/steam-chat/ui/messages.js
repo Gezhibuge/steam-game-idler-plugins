@@ -1,5 +1,6 @@
 // The messages of the open chat.
 
+import { t } from '../translate.js'
 import { $, attempt, dayOf, face, iconButton, make, say, timeOf } from './dom.js'
 import { emoticonUrl, openPicker, stickerUrl } from './picker.js'
 import { parts, plain } from '../shared/text.js'
@@ -34,8 +35,8 @@ function drawPart(part) {
     return picture
   }
   if (part.type === 'picture') {
-    const picture = make('img', { alt: 'Picture', src: part.url })
-    const button = make('button.picture', { title: 'Open in your browser', onclick: () => sgi.openLink(part.url) }, picture)
+    const picture = make('img', { alt: t('Picture'), src: part.url })
+    const button = make('button.picture', { title: t('Open in your browser'), onclick: () => sgi.openLink(part.url) }, picture)
     if (part.width && part.height) {
       // Its size is known before it loads, so it doesn't push the newest message out of view.
       const scale = Math.min(1, WIDEST / part.width, TALLEST / part.height)
@@ -48,7 +49,7 @@ function drawPart(part) {
     return button
   }
   if (part.type === 'spoiler') {
-    const spoiler = make('button.spoiler', { title: 'Show', onclick: () => spoiler.classList.add('open') }, part.text)
+    const spoiler = make('button.spoiler', { title: t('Show'), onclick: () => spoiler.classList.add('open') }, part.text)
     return spoiler
   }
   return make(`span.${part.type}`, {}, part.text)
@@ -82,14 +83,14 @@ function copy(message) {
   box.select()
   document.execCommand('copy')
   box.remove()
-  say('Copied')
+  say(t('Copied'))
 }
 
 function draw(message, previous) {
   const isNewDay = !previous || dayOf(previous.at) !== dayOf(message.at)
   const isFirst =
     isNewDay || previous.from.steamId !== message.from.steamId || message.at - previous.at > TOGETHER
-  const reactButton = iconButton('emoji-plus', 'React', () =>
+  const reactButton = iconButton('emoji-plus', t('React'), () =>
     openPicker(reactButton, ({ emoticon }) => react(message, emoticon, true), { emoticonsOnly: true }),
   )
   const body = make('div.body', {}, ...parts(message.text).map(drawPart))
@@ -104,14 +105,14 @@ function draw(message, previous) {
         make(
           'header',
           {},
-          make('b', {}, message.mine ? 'You' : message.from.name),
+          make('b', {}, message.mine ? t('You') : message.from.name),
           make('time', {}, timeOf(message.at)),
-          message.auto && make('span.sgi-badge', {}, 'Auto-reply'),
+          message.auto && make('span.sgi-badge', {}, t('Auto-reply')),
         ),
       body,
       reactions(message),
     ),
-    make('div.tools', {}, reactButton, iconButton('copy', 'Copy', () => copy(message))),
+    make('div.tools', {}, reactButton, iconButton('copy', t('Copy'), () => copy(message))),
   )
   // Keeps the day with its message, so both are replaced together.
   const element = make('div.item', {}, isNewDay && make('div.day', {}, make('span', {}, dayOf(message.at))), bubble)
@@ -122,8 +123,8 @@ function draw(message, previous) {
 const redraw = index => shown[index].element.replaceWith(draw(shown[index], shown[index - 1]))
 
 function drawAll() {
-  const start = hasOlder ? [] : [make('div.start', {}, 'This is the start of your messages.')]
-  list.replaceChildren(...(shown.length === 0 ? [make('div.start', {}, 'No messages yet. Say hello!')] : start), ...shown.map((message, i) => draw(message, shown[i - 1])))
+  const start = hasOlder ? [] : [make('div.start', {}, t('This is the start of your messages.'))]
+  list.replaceChildren(...(shown.length === 0 ? [make('div.start', {}, t('No messages yet. Say hello!'))] : start), ...shown.map((message, i) => draw(message, shown[i - 1])))
 }
 
 /** Empties the list while another chat loads. */
@@ -131,7 +132,7 @@ export function clearMessages(newChat) {
   chat = newChat
   shown = []
   hasOlder = false
-  list.replaceChildren(make('span.sgi-spinner', { role: 'status', 'aria-label': 'Loading' }))
+  list.replaceChildren(make('span.sgi-spinner', { role: 'status', 'aria-label': t('Loading') }))
 }
 
 export function showMessages(messages, more) {
@@ -141,6 +142,15 @@ export function showMessages(messages, more) {
   hasOlder = more
   drawAll()
   toEnd()
+}
+
+/** In another language. Stays where it was scrolled to. */
+export function redrawMessages() {
+  // Nothing is shown yet while they load.
+  if (list.querySelector('.sgi-spinner, .problem')) return
+  const { scrollTop } = list
+  drawAll()
+  list.scrollTop = scrollTop
 }
 
 export function showProblem(text) {

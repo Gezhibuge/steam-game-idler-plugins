@@ -1,3 +1,7 @@
+## 1.2.1
+
+- **New:** can now be translated. [Help with your language](https://github.com/zevnda/steam-game-idler-plugins/blob/main/TRANSLATING.md)
+
 ## 1.2.0
 
 A new notification when SGI closes or your account signs out. It's off if you've already used `/setup`, so turn it on there if you want it.

@@ -1,7 +1,7 @@
 {
   "id": "discord-remote",
   "name": "Discord Remote",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "author": "Steam Game Idler",
   "description": "Get notified in Discord about card drops, achievements, free games and more, and control SGI from your own server.",
   "icon": { "image": "icon.svg" },

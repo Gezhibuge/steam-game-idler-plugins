@@ -18,5 +18,17 @@
       "max": 50
     }
   ],
-  "permissions": ["steam:Player"]
+  "permissions": ["steam:Player"],
+  "translations": {
+    "de": {
+      "description": "Zeigt die Spiele, die du am meisten gespielt hast.",
+      "pages": { "games": "Spiele" },
+      "settings": {
+        "count": {
+          "title": "Angezeigte Spiele",
+          "description": "Wie viele Spiele in der Liste stehen."
+        }
+      }
+    }
+  }
 }

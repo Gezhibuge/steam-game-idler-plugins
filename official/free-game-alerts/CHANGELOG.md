@@ -1,3 +1,7 @@
+## 1.1.1
+
+- **New:** can now be translated. [Help with your language](https://github.com/zevnda/steam-game-idler-plugins/blob/main/TRANSLATING.md)
+
 ## 1.1.0
 
 - **New:** free games on itch.io, IndieGala, Epic's mobile store and other PC stores. For each store you can choose to only see its games or also get notifications

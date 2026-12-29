@@ -1,5 +1,6 @@
 // The window for picking an emoticon or sticker.
 
+import { t } from '../translate.js'
 import { $, make } from './dom.js'
 
 const RECENT = 12
@@ -36,15 +37,23 @@ function draw() {
   const grid = items => make(`div.grid.${tab}`, {}, ...items.map(cell))
 
   for (const button of $('picker-tabs').children) {
+    button.textContent = button.dataset.tab === 'stickers' ? t('Stickers') : t('Emoticons')
     button.setAttribute('aria-selected', String(button.dataset.tab === tab))
   }
   $('picker-tabs').hidden = onlyEmoticons
-  $('picker-search').placeholder = tab === 'stickers' ? 'Search stickers' : 'Search emoticons'
+  const search = tab === 'stickers' ? t('Search stickers') : t('Search emoticons')
+  Object.assign($('picker-search'), { placeholder: search, ariaLabel: search })
   $('picker-items').replaceChildren(
-    ...(recent.length > 0 ? [make('div.heading', {}, 'Recently used'), grid(recent), make('div.heading', {}, 'All')] : []),
+    ...(recent.length > 0 ? [make('div.heading', {}, t('Recently used')), grid(recent), make('div.heading', {}, t('All'))] : []),
     all.length > 0
       ? grid(all)
-      : make('p.none', {}, wanted ? 'Nothing by that name.' : `You don\u2019t have any ${tab} yet. The Steam Points Shop sells them.`),
+      : make('p.none', {}, 
+          wanted
+            ? t('Nothing by that name.')
+            : tab === 'stickers'
+              ? t('You don\u2019t have any stickers yet. The Steam Points Shop sells them.')
+              : t('You don\u2019t have any emoticons yet. The Steam Points Shop sells them.'),
+        ),
   )
 }
 

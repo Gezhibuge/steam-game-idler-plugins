@@ -4,6 +4,8 @@
 // Epic and GOG are asked directly. The rest come from GamerPower, a website where people keep a list of
 // giveaways. It wants a link back, which is at the top of the page.
 
+import { later, many, t } from './translate.js'
+
 const EPIC =
   'https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions?locale=en-US&country=US&allowCountries=US'
 const GOG =
@@ -105,13 +107,13 @@ function storeOf(platforms, named) {
   if (platforms.includes('Steam')) return null
   if (!platforms.includes('PC')) {
     const isMobile = platforms.includes('Epic Games Store')
-    return isMobile ? { setting: 'mobile', store: 'Epic Games Store (mobile)' } : null
+    return isMobile ? { setting: 'mobile', store: later('Epic Games Store (mobile)') } : null
   }
   if (platforms.includes('Epic Games Store')) return { setting: 'epic', store: 'Epic Games Store' }
   if (platforms.includes('GOG')) return { setting: 'gog', store: 'GOG' }
   if (platforms.includes('Itch.io')) return { setting: 'itch', store: 'itch.io' }
   if (/indiegala/i.test(named)) return { setting: 'indiegala', store: 'IndieGala' }
-  return { setting: 'other', store: named || 'Other stores' }
+  return { setting: 'other', store: named || later('Other stores') }
 }
 
 const sources = {
@@ -149,9 +151,12 @@ const SEPARATELY = 3
 async function tellAbout(fresh) {
   if (fresh.length > SEPARATELY) {
     const names = fresh.slice(0, SEPARATELY).map(game => game.title)
-    return sgi.notify(`${fresh.length} new free games`, `${names.join(', ')} and ${fresh.length - SEPARATELY} more`)
+    return sgi.notify(
+      many('{count} new free game', '{count} new free games', fresh.length),
+      many('{names} and {count} more', '{names} and {count} more', fresh.length - SEPARATELY, { names: names.join(', ') }),
+    )
   }
-  for (const game of fresh) await sgi.notify(`${game.title} is free on ${game.store}`)
+  for (const game of fresh) await sgi.notify(t('{game} is free on {store}', { game: game.title, store: t(game.store) }))
 }
 
 // Everyone who asks while one is running shares it.
@@ -197,16 +202,21 @@ async function runCheck() {
     await sgi.storage.set('seen', [...seen, ...fresh.flatMap(game => [game.id, nameOf(game)])].slice(-1000))
   }
   await tellAbout(fresh.filter(game => settings[game.setting] === 'notify'))
-  await sgi.ui.setStatus(
-    failed.length > 0
-      ? `Couldn't check ${failed.join(' or ')}, trying again later`
-      : free.length > SEPARATELY
-        ? `${free.length} free games right now`
-        : free.length > 0
-          ? `Free now: ${free.map(game => game.title).join(', ')}`
-          : 'No free games right now',
-  )
+  await showStatus()
   await sgi.ui.send('games', await overview())
+}
+
+function showStatus() {
+  const free = games.filter(game => hasStarted(game) && !hasEnded(game))
+  return sgi.ui.setStatus(
+    failed.length > 0
+      ? t("Couldn't check every store ({stores}), trying again later", { stores: failed.join(', ') })
+      : free.length > SEPARATELY
+        ? many('{count} free game right now', '{count} free games right now', free.length)
+        : free.length > 0
+          ? t('Free now: {games}', { games: free.map(game => game.title).join(', ') })
+          : t('No free games right now'),
+  )
 }
 
 // What the page can ask for.
@@ -219,4 +229,5 @@ sgi.ui.handle('claimed', async ({ id, claimed }) => {
 })
 
 sgi.on('settings-changed', check)
+sgi.on('language-changed', showStatus)
 await check()

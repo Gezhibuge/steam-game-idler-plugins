@@ -3,19 +3,21 @@
 //
 // Messages are written by other people. Nothing here makes HTML: it only says what each part is.
 
+import { later, t } from '../translate.js'
+
 const PICTURES = 'https://images.steamusercontent.com/'
 const TAG = /\\([\\[\]])|\[(\/?)([a-z0-9_]+)((?:[= ](?:"[^"]*"|[^\]"])*)?)\]|\u02d0(\w+)\u02d0/gi
 const LINK = /https?:\/\/[^\s<>"'\[\]]*[^\s<>"'\[\].,:;!?)]/gi
 
 // Things Steam sends as a message that aren't text.
 const NOTES = {
-  tradeoffer: 'Sent a trade offer',
-  invite: 'Sent a group chat invite',
-  gameinvite: 'Sent a game invite',
-  lobbyinvite: 'Sent a game invite',
-  broadcastinvite: 'Sent an invite to watch a broadcast',
-  broadcastviewrequest: 'Asked to watch your broadcast',
-  playtestinvite: 'Sent a playtest invite',
+  tradeoffer: later('Sent a trade offer'),
+  invite: later('Sent a group chat invite'),
+  gameinvite: later('Sent a game invite'),
+  lobbyinvite: later('Sent a game invite'),
+  broadcastinvite: later('Sent an invite to watch a broadcast'),
+  broadcastviewrequest: later('Asked to watch your broadcast'),
+  playtestinvite: later('Sent a playtest invite'),
 }
 
 function attributes(text) {
@@ -62,7 +64,7 @@ export function parts(message) {
     else if (tag === 'mention') found.push({ type: 'mention', text })
     else if (tag === 'code' || tag === 'pre') found.push({ type: 'code', text })
     else if (tag === 'spoiler') found.push({ type: 'spoiler', text })
-    else if (NOTES[tag]) found.push({ type: 'note', text: NOTES[tag] })
+    else if (NOTES[tag]) found.push({ type: 'note', text: t(NOTES[tag]) })
     // Only Steam's own pictures. Loading any address a friend sends would show them yours.
     else if (isPicture(url)) {
       found.push({ type: 'picture', url, width: Number(about.width), height: Number(about.height) })
@@ -92,7 +94,7 @@ export function parts(message) {
   }
   addText(message.slice(end))
   if (open) close()
-  if (found.length === 0) found.push({ type: 'note', text: 'Sent something this plugin can\u2019t show' })
+  if (found.length === 0) found.push({ type: 'note', text: t('Sent something this plugin can\u2019t show') })
   return found
 }
 
@@ -101,9 +103,9 @@ export const plain = (message, most = 200) =>
   parts(message)
     .map(part => {
       if (part.type === 'emoticon') return `:${part.name}:`
-      if (part.type === 'sticker') return 'Sent a sticker'
-      if (part.type === 'picture') return 'Sent a picture'
-      if (part.type === 'spoiler') return 'Spoiler'
+      if (part.type === 'sticker') return t('Sent a sticker')
+      if (part.type === 'picture') return t('Sent a picture')
+      if (part.type === 'spoiler') return t('Spoiler')
       return part.text
     })
     .join('')

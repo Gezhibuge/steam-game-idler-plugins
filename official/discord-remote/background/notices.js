@@ -1,9 +1,23 @@
 // The notifications: what there is to hear about, what each one looks like, and sending them to the channel that was
 // picked with /setup (setup.js).
 
-import { beside, COLORS, command, count, howLong, linkButton, list, message, picture, plain, row, thumbnail, words } from './panels.js'
+import { later, many, t } from '../translate.js'
+import { beside, COLORS, command, howLong, linkButton, list, message, picture, plain, row, thumbnail, words } from './panels.js'
 
 const now = () => Math.floor(Date.now() / 1000)
+
+// What Steam calls SGI's languages, for the achievements' names.
+const STEAM_LANGUAGES = {
+  'de-DE': 'german',
+  'es-ES': 'spanish',
+  'fr-FR': 'french',
+  'it-IT': 'italian',
+  'pl-PL': 'polish',
+  'pt-BR': 'brazilian',
+  'ru-RU': 'russian',
+  'tr-TR': 'turkish',
+  'zh-CN': 'schinese',
+}
 
 /** Card Farming can drop several at once, and turning in items is one at a time. These are put in one message. */
 const SOON = 5 * 1000
@@ -34,9 +48,16 @@ function byGame(items) {
   return [...games.values()]
 }
 const total = items => items.reduce((sum, item) => sum + item.count, 0)
-const perGame = (items, thing) => list(byGame(items).map(({ name, count: number }) => `${plain(name)}: ${count(number, thing)}`), 10)
+/** `amount` says how many of something, such as `cardCount`. */
+const perGame = (items, amount) => list(byGame(items).map(({ name, count }) => `${plain(name)}: ${amount(count)}`), 10)
+const cardCount = count => many('{count} card', '{count} cards', count)
+const cardsDropped = count => many('{count} card dropped', '{count} cards dropped', count)
 
-const FEATURE_NAMES = { cardFarming: 'Card Farming', achievementUnlocker: 'Achievement Unlocker', autoIdle: 'Automatic Idler' }
+const FEATURE_NAMES = {
+  cardFarming: later('Card Farming'),
+  achievementUnlocker: later('Achievement Unlocker'),
+  autoIdle: later('Automatic Idler'),
+}
 
 /**
  * Every notification there is. `about` is what /setup says about it. `make` turns what happened into a panel, and
@@ -45,47 +66,54 @@ const FEATURE_NAMES = { cardFarming: 'Card Farming', achievementUnlocker: 'Achie
  */
 export const NOTICES = {
   online: {
-    name: 'SGI is online',
-    about: 'When SGI starts and is watching over things',
+    name: later('SGI is online'),
+    about: later('When SGI starts and is watching over things'),
     on: true,
     example: [{ names: ['Card drops', 'Free games claimed', 'Steam connection'], idling: 3 }],
     make: ([{ names, idling }]) =>
       panel(
-        'Online and monitoring',
-        `${idling > 0 ? `${count(idling, 'game')} idling right now.` : 'Nothing is idling right now.'}\n\n**I'll tell you about**\n${names.map(name => `- ${name}`).join('\n')}\n\n-# See what's going on with ${command('status')}, or change this with ${command('setup')}`,
+        t('Online and monitoring'),
+        [
+          idling > 0
+            ? many('{count} game idling right now.', '{count} games idling right now.', idling)
+            : t('Nothing is idling right now.'),
+          `\n**${t("I'll tell you about")}**`,
+          ...names.map(name => `- ${t(name)}`),
+          `\n-# ${t("See what's going on with {status}, or change this with {setup}", { status: command('status'), setup: command('setup') })}`,
+        ].join('\n'),
         { color: COLORS.good },
       ),
   },
   offline: {
-    name: 'SGI is closing',
-    about: 'When SGI closes or this account signs out',
+    name: later('SGI is closing'),
+    about: later('When SGI closes or this account signs out'),
     on: true,
     example: [{ reason: 'closing' }],
     make: ([{ reason }]) =>
       reason === 'closing'
-        ? panel('SGI was closed', 'Nothing is idling until you open it again', { color: COLORS.bad })
-        : panel('Your account signed out', 'Sign in again in SGI to carry on', { color: COLORS.bad }),
+        ? panel(t('SGI was closed'), t('Nothing is idling until you open it again'), { color: COLORS.bad })
+        : panel(t('Your account signed out'), t('Sign in again in SGI to carry on'), { color: COLORS.bad }),
   },
   drops: {
-    name: 'Card drops',
-    about: 'Each trading card that drops while farming',
+    name: later('Card drops'),
+    about: later('Each trading card that drops while farming'),
     on: true,
     wait: BURST,
     example: [{ appId: 620, name: 'Portal 2', count: 1, left: 2 }],
     make: items => {
       const games = byGame(items)
-      if (games.length > 1) return panel(`${total(items)} cards dropped`, perGame(items, 'card'), { color: COLORS.good, appId: games[0].appId })
+      if (games.length > 1) return panel(cardsDropped(total(items)), perGame(items, cardCount), { color: COLORS.good, appId: games[0].appId })
       const { left } = items.at(-1)
-      const more = left > 0 ? `${count(left, 'card')} left to drop` : left === 0 ? 'That was the last one' : ''
-      return panel(total(items) === 1 ? 'Card dropped' : `${total(items)} cards dropped`, `**${plain(games[0].name)}**\n${more}`, {
+      const more = left > 0 ? many('{count} card left to drop', '{count} cards left to drop', left) : left === 0 ? t('That was the last one') : ''
+      return panel(total(items) === 1 ? t('Card dropped') : cardsDropped(total(items)), `**${plain(games[0].name)}**\n${more}`, {
         color: COLORS.good,
         appId: games[0].appId,
       })
     },
   },
   achievements: {
-    name: 'Achievements unlocked',
-    about: 'Which ones, and in which game',
+    name: later('Achievements unlocked'),
+    about: later('Which ones, and in which game'),
     on: true,
     wait: SOON,
     example: [
@@ -108,8 +136,8 @@ export const NOTICES = {
       const games = byGame(items)
       if (total(items) === 1 && all.length === 1) {
         const [{ name, text, percent, icon }] = all
-        const rarity = percent > 0 ? ` · ${percent.toFixed(1)}% of players have it` : ''
-        return panel('Achievement unlocked', `**${plain(name)}**${text ? `\n${plain(text)}` : ''}\n-# ${plain(games[0].name)}${rarity}`, {
+        const rarity = percent > 0 ? ` · ${t('{percent}% of players have it', { percent: percent.toFixed(1) })}` : ''
+        return panel(t('Achievement unlocked'), `**${plain(name)}**${text ? `\n${plain(text)}` : ''}\n-# ${plain(games[0].name)}${rarity}`, {
           color: COLORS.good,
           accessory: icon ? thumbnail(icon) : picture(games[0].appId),
         })
@@ -118,128 +146,139 @@ export const NOTICES = {
         games.length > 1
           ? list(items.flatMap(({ name: game, achievements }) => achievements.map(({ name }) => `**${plain(name)}** · ${plain(game)}`)), 10)
           : `**${plain(games[0].name)}**\n${list(all.map(({ name }) => plain(name)), 10)}`
-      return panel(`${count(total(items), 'achievement')} unlocked`, text, { color: COLORS.good, appId: games[0].appId })
+      return panel(many('{count} achievement unlocked', '{count} achievements unlocked', total(items)), text, { color: COLORS.good, appId: games[0].appId })
     },
   },
   freeGames: {
-    name: 'Free games claimed',
-    about: 'A free game was added to your Steam account',
+    name: later('Free games claimed'),
+    about: later('A free game was added to your Steam account'),
     on: true,
     ping: true,
     wait: SOON,
     example: [{ appId: 620, name: 'Portal 2', count: 1 }],
     make: items => {
       const [first, ...more] = byGame(items)
-      if (more.length > 0) return panel(`${more.length + 1} free games claimed`, list([first, ...more].map(({ name }) => plain(name)), 10), { color: COLORS.good, appId: first.appId })
-      return panel('Free game claimed', `**${plain(first.name)}**\nIt's in your Steam library now`, {
+      if (more.length > 0) return panel(many('{count} free game claimed', '{count} free games claimed', more.length + 1), list([first, ...more].map(({ name }) => plain(name)), 10), { color: COLORS.good, appId: first.appId })
+      return panel(t('Free game claimed'), `**${plain(first.name)}**\n${t("It's in your Steam library now")}`, {
         color: COLORS.good,
         appId: first.appId,
-        buttons: [linkButton('Store page', `https://store.steampowered.com/app/${first.appId}`)],
+        buttons: [linkButton(t('Store page'), `https://store.steampowered.com/app/${first.appId}`)],
       })
     },
   },
   started: {
-    name: 'Features starting',
-    about: 'Card Farming, the Achievement Unlocker or Automatic Idler started',
+    name: later('Features starting'),
+    about: later('Card Farming, the Achievement Unlocker or Automatic Idler started'),
     example: [{ feature: 'cardFarming' }],
-    make: ([{ feature }]) => panel(`${FEATURE_NAMES[feature]} started`, `Stop it any time with ${command('stop')}`),
+    make: ([{ feature }]) => 
+      panel(t('{feature} started', { feature: t(FEATURE_NAMES[feature]) }), t('Stop it any time with {command}', { command: command('stop') })),
   },
   stopped: {
-    name: 'Features finishing',
-    about: 'One of them finished or was stopped, and what it got done',
+    name: later('Features finishing'),
+    about: later('One of them finished or was stopped, and what it got done'),
     on: true,
     ping: true,
     example: [{ feature: 'cardFarming', done: 12, seconds: 3 * 60 * 60 + 25 * 60 }],
     make: ([{ feature, done, seconds }]) => {
-      const what = { cardFarming: 'card', achievementUnlocker: 'achievement' }[feature]
-      const verb = feature === 'cardFarming' ? 'dropped' : 'unlocked'
+      const got =
+        feature === 'cardFarming'
+          ? cardsDropped(done)
+          : feature === 'achievementUnlocker'
+            ? many('{count} achievement unlocked', '{count} achievements unlocked', done)
+            : null
+      const time = seconds < 60 ? t('less than a minute') : howLong(seconds)
       return panel(
-        `${FEATURE_NAMES[feature]} stopped`,
-        [...(what ? [`**${count(done, what)} ${verb}**`] : []), `It ran for ${seconds < 60 ? 'less than a minute' : howLong(seconds)}`].join('\n'),
+        t('{feature} stopped', { feature: t(FEATURE_NAMES[feature]) }),
+        [...(got ? [`**${got}**`] : []), t('It ran for {time}', { time })].join('\n'),
         { color: done > 0 ? COLORS.good : undefined },
       )
     },
   },
   rotated: {
-    name: 'Games rotated',
-    about: 'The Automatic Idler moved on to other games',
+    name: later('Games rotated'),
+    about: later('The Automatic Idler moved on to other games'),
     wait: SOON,
     example: [{ count: 3 }],
-    make: items => panel('Games rotated', `The Automatic Idler started ${count(total(items), 'new game')}`),
+    make: items => 
+      panel(t('Games rotated'), many('The Automatic Idler started {count} new game', 'The Automatic Idler started {count} new games', total(items))),
   },
   badges: {
-    name: 'Badges crafted',
-    about: 'From the Inventory Manager',
+    name: later('Badges crafted'),
+    about: later('From the Inventory Manager'),
     wait: BURST,
     example: [{ appId: 620, name: 'Portal 2', count: 1 }],
-    make: items => panel(total(items) === 1 ? 'Badge crafted' : `${total(items)} badge levels crafted`, perGame(items, 'level'), { color: COLORS.good, appId: items[0].appId }),
+    make: items => panel(total(items) === 1 ? t('Badge crafted') : many('{count} badge level crafted', '{count} badge levels crafted', total(items)), perGame(items, count => many('{count} level', '{count} levels', count)), { color: COLORS.good, appId: items[0].appId }),
   },
   boosters: {
-    name: 'Booster packs made',
-    about: 'By you or from your daily list',
+    name: later('Booster packs made'),
+    about: later('By you or from your daily list'),
     wait: BURST,
     example: [{ appId: 620, name: 'Portal 2', count: 1 }],
-    make: items => panel(total(items) === 1 ? 'Booster pack made' : `${total(items)} booster packs made`, perGame(items, 'pack'), { color: COLORS.good, appId: items[0].appId }),
+    make: items => panel(total(items) === 1 ? t('Booster pack made') : many('{count} booster pack made', '{count} booster packs made', total(items)), perGame(items, count => many('{count} pack', '{count} packs', count)), { color: COLORS.good, appId: items[0].appId }),
   },
   listed: {
-    name: 'Items listed',
-    about: 'On the Steam Community Market',
+    name: later('Items listed'),
+    about: later('On the Steam Community Market'),
     wait: BURST,
     example: [{ count: 14 }],
-    make: items => panel(`${count(total(items), 'item')} listed`, 'They\u2019re on the Steam Community Market. You may need to confirm them in your Steam app', { color: COLORS.good }),
+    make: items => panel(many('{count} item listed', '{count} items listed', total(items)), t('They\u2019re on the Steam Community Market. You may need to confirm them in your Steam app'), { color: COLORS.good }),
   },
   gems: {
-    name: 'Items turned into gems',
-    about: 'How many gems you got',
+    name: later('Items turned into gems'),
+    about: later('How many gems you got'),
     wait: BURST,
     example: [{ count: 340 }],
-    make: items => panel(`${count(total(items), 'gem')} received`, 'For the items you turned in', { color: COLORS.good }),
+    make: items => panel(many('{count} gem received', '{count} gems received', total(items)), t('For the items you turned in'), { color: COLORS.good }),
   },
   paused: {
-    name: 'Paused by another device',
-    about: 'You started playing somewhere else, so Steam pauses idling',
+    name: later('Paused by another device'),
+    about: later('You started playing somewhere else, so Steam pauses idling'),
     on: true,
     example: [{ paused: true }],
     make: ([{ paused }]) =>
       paused
-        ? panel('Idling is paused', 'You\u2019re playing on another device, and Steam only counts one at a time. I\u2019ll carry on by myself once you stop')
-        : panel('Idling again', 'You stopped playing on the other device', { color: COLORS.good }),
+        ? panel(t('Idling is paused'), t('You\u2019re playing on another device, and Steam only counts one at a time. I\u2019ll carry on by myself once you stop'))
+        : panel(t('Idling again'), t('You stopped playing on the other device'), { color: COLORS.good }),
   },
   connection: {
-    name: 'Steam connection',
-    about: 'Steam has been unreachable for 2 minutes, and when it\u2019s back',
+    name: later('Steam connection'),
+    about: later('Steam has been unreachable for 2 minutes, and when it\u2019s back'),
     on: true,
     ping: true,
     example: [{ since: null }],
     make: ([{ since, seconds }]) =>
       seconds === undefined
-        ? panel('Steam connection lost', `Nothing is idling${since ? ` since <t:${since}:t>` : ''}. I keep trying, and I'll tell you when it's back`, { color: COLORS.bad })
-        : panel('Connected to Steam again', `It was gone for ${howLong(seconds)}`, { color: COLORS.good }),
+        ? panel(
+            t('Steam connection lost'),
+            since
+              ? t("Nothing is idling since {time}. I keep trying, and I'll tell you when it's back", { time: `<t:${since}:t>` })
+              : t("Nothing is idling. I keep trying, and I'll tell you when it's back"), { color: COLORS.bad })
+        : panel(t('Connected to Steam again'), t('It was gone for {time}', { time: howLong(seconds) }), { color: COLORS.good }),
   },
   daily: {
-    name: 'Daily summary',
-    about: 'Once a day, everything SGI got done since the last one',
+    name: later('Daily summary'),
+    about: later('Once a day, everything SGI got done since the last one'),
     on: true,
     example: [{ idleSecs: 74 * 60 * 60, cards: 9, achievements: 4, freeGames: 1 }],
     make: ([{ idleSecs, ...day }]) => {
       const lines = [
-        idleSecs >= 6 * 60 && `**${count(Math.round(idleSecs / 360) / 10, 'hour')}** idled`,
-        ...Object.entries(DAILY).map(([type, thing]) => day[type] > 0 && `**${count(day[type], thing[0])}** ${thing[1]}`),
+        idleSecs >= 6 * 60 && many('**{count} hour** idled', '**{count} hours** idled', Math.round(idleSecs / 360) / 10),
+        ...Object.entries(DAILY).map(([type, line]) => day[type] > 0 && line(day[type])),
       ]
-      return panel('Your day with SGI', lines.filter(Boolean).join('\n'), { color: COLORS.good })
+      return panel(t('Your day with SGI'), lines.filter(Boolean).join('\n'), { color: COLORS.good })
     },
   },
 }
 
-// What the summary counts, by `activity` type.
+// What the summary counts, by `activity` type, and its line.
 const DAILY = {
-  cards: ['card', 'dropped'],
-  achievements: ['achievement', 'unlocked'],
-  freeGames: ['free game', 'claimed'],
-  badges: ['badge level', 'crafted'],
-  boosters: ['booster pack', 'made'],
-  gems: ['gem', 'received'],
-  itemsListed: ['item', 'listed'],
+  cards: count => many('**{count} card** dropped', '**{count} cards** dropped', count),
+  achievements: count => many('**{count} achievement** unlocked', '**{count} achievements** unlocked', count),
+  freeGames: count => many('**{count} free game** claimed', '**{count} free games** claimed', count),
+  badges: count => many('**{count} badge level** crafted', '**{count} badge levels** crafted', count),
+  boosters: count => many('**{count} booster pack** made', '**{count} booster packs** made', count),
+  gems: count => many('**{count} gem** received', '**{count} gems** received', count),
+  itemsListed: count => many('**{count} item** listed', '**{count} items** listed', count),
 }
 // Which notification an `activity` belongs to, where that isn't the same name.
 const NOTICE_OF = { cards: 'drops', itemsListed: 'listed', gamesRotated: 'rotated' }
@@ -286,8 +325,10 @@ export async function createNotices({ discord, owner, canWriteIn, nameOf, change
 
   const whatsWrong = ({ status }, { name }) =>
     status === 404
-      ? `#${name} is gone. Type /setup to pick another channel.`
-      : `I'm not allowed to write in #${name}. In that channel's permissions, add me and allow View Channel and Send Messages.`
+      ? t('{channel} is gone. Type /setup to pick another channel.', { channel: `#${name}` })
+      : t("I'm not allowed to write in {channel}. In that channel's permissions, add me and allow View Channel and Send Messages.", {
+          channel: `#${name}`,
+        })
   const isRefused = ({ status }) => status === 403 || status === 404
 
   function send(id, items) {
@@ -369,7 +410,7 @@ export async function createNotices({ discord, owner, canWriteIn, nameOf, change
   for (const feature of Object.keys(FEATURE_NAMES)) if (features?.[feature].running) startedAt[feature] = features[feature].startedAt || Date.now()
 
   async function achievementsOf(appId, ids) {
-    const reply = await sgi.steam.call('Player.GetGameAchievements#1', { appid: appId, language: 'english' })
+    const reply = await sgi.steam.call('Player.GetGameAchievements#1', { appid: appId, language: STEAM_LANGUAGES[sgi.language] ?? 'english' })
     const known = new Map((reply.message?.achievements ?? []).map(one => [one.internal_name, one]))
     return ids.map(id => {
       const { localized_name: name, localized_desc: text, icon, player_percent_unlocked: percent } = known.get(id) ?? {}
@@ -479,7 +520,7 @@ export async function createNotices({ discord, owner, canWriteIn, nameOf, change
   async function greet() {
     const { idling } = await sgi.idle.get().catch(() => ({ idling: [] }))
     const names = settings.on.filter(id => id !== 'online' && id !== 'offline').map(id => NOTICES[id].name)
-    return send('online', [{ names: names.length > 0 ? names : ['Nothing else yet'], idling: idling.length }])
+    return send('online', [{ names: names.length > 0 ? names : [later('Nothing else yet')], idling: idling.length }])
   }
 
   const start = await sgi.idle.get().catch(() => null)

@@ -3,9 +3,18 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
+import { pathToFileURL } from 'node:url'
 import { commentFor } from './lib/comment.mjs'
-import { changesFor, olderChanges } from './lib/pack.mjs'
+import { changesFor, olderChanges, readFolder } from './lib/pack.mjs'
 import { HERE, parseEntry } from './lib/entry.mjs'
+import {
+  fillFile,
+  isTranslation,
+  LANGUAGES,
+  packLocales,
+  problemsIn,
+  textsOf,
+} from './lib/locales.mjs'
 import { compareVersions, findProblems, isSafePath, riskOf } from './lib/manifest.mjs'
 import { makeKeyPair, publicKeyOf, sign, verify } from './lib/minisign.mjs'
 import { withPlugins } from './lib/readme.mjs'
@@ -289,4 +298,163 @@ test('nothing in a report can act as Markdown', () => {
   const outsideCode = text.replaceAll('\\`', '').replace(/`[^`]*`/g, '')
   assert.doesNotMatch(outsideCode, /[^\\]\]\(https:\/\/evil|@e|https:\/\/evil/)
   assert.equal(outsideCode.match(/(?<!\\)<\/details/g).length, 1)
+})
+
+const translated = (german, manifest = {}) => ({
+  ...files({ pages: [{ id: 'chat', title: 'Chat', file: 'background.js' }], ...manifest }),
+  'locales/index.js': fs.readFileSync('official/steam-chat/locales/index.js'),
+  'background.js': Buffer.from(
+    "t('Hello {name}', { name })\nmany('{count} game', '{count} games', n)\n[...rich(\"It\\'s {link}\")]\nconst X = later('You\\u2019re in')\nplugin.t('Not this')",
+  ),
+  'locales/de-DE.json': Buffer.from(JSON.stringify(german)),
+})
+
+test('texts are collected from the code and the manifest', () => {
+  assert.deepEqual(
+    [...textsOf(translated({})).keys()],
+    [
+      'Chat with friends.',
+      'Chat',
+      'Hello {name}',
+      '{count} games',
+      "It's {link}",
+      'You\u2019re in',
+    ],
+  )
+  const code = text => ({ ...translated({}), 'background.js': Buffer.from(text) })
+  assert.throws(() => textsOf(code('t(`Hello ${name}`)')), /plain text/)
+  assert.throws(() => textsOf(code("t('{count} a')\nmany('{count} b', '{count} a', 1)")), /both/)
+})
+
+test('translations are packed for the plugin and for SGI', async () => {
+  const packed = packLocales(
+    translated({
+      'Chat with friends.': 'Mit Freunden chatten.',
+      'Hello {name}': 'Hallo {name}',
+      '{count} games': { one: '', other: '' },
+      Chat: '',
+    }),
+  )
+  assert.equal(packed['locales/de-DE.json'], undefined)
+  const { translations } = JSON.parse(packed['manifest.json'])
+  assert.deepEqual(translations, { 'de-DE': { description: 'Mit Freunden chatten.' } })
+  assert.deepEqual(findProblems(packed), [])
+  const url = `data:text/javascript;base64,${packed['locales/index.js'].toString('base64')}`
+  const { LOCALES } = await import(url)
+  assert.deepEqual(Object.keys(LOCALES['de-DE']), ['Chat with friends.', 'Hello {name}'])
+  // Other plugins can have a locales folder that works in some other way.
+  const others = { ...translated({}), 'locales/index.js': Buffer.from('export default {}') }
+  assert.equal(packLocales(others), others)
+})
+
+test('a file keeps what was translated and has what is new', () => {
+  const texts = textsOf(translated({}))
+  const german = JSON.parse(fillFile(texts, 'de-DE', { Chat: 'Chat', 'Gone now': 'Weg' }))
+  assert.equal(german.Chat, 'Chat')
+  assert.equal(german['Gone now'], undefined)
+  assert.deepEqual(german['{count} games'], { one: '', other: '' })
+  assert.equal(JSON.parse(fillFile(texts, 'zh-CN'))['{count} games'], '')
+  assert.deepEqual(Object.keys(JSON.parse(fillFile(texts, 'ru-RU'))['{count} games']), [
+    'one',
+    'few',
+    'many',
+  ])
+})
+
+test('mistakes in a translation are found on their line', () => {
+  const texts = textsOf(translated({}))
+  const problems = (translations, language = 'de-DE') =>
+    problemsIn(texts, language, JSON.stringify(translations, null, 2))
+  const wrong = [
+    [{ 'Hello {name}': 'Hallo' }, /missing \{name\}/],
+    [{ 'Hello {name}': 'Hallo {name} {nom}' }, /has \{nom\}/],
+    [{ 'Hello {name}': 'Hallo {name} https://evil.example' }, /link/],
+    [{ 'Hello {name}': '{name} discord.gg/abc' }, /link/],
+    [{ 'Hello {name}': '{name} \u202eabc' }, /can.t be seen/],
+    [{ 'Hello {name}': '{name} <img src=x>' }, /</],
+    [{ 'Hello {name}': '**{name}**' }, /\*\*/],
+    [{ Hallo: 'x' }, /no text "Hallo"/],
+    [{ Chat: 'x'.repeat(25) }, /longer than the 24/],
+    [{ Chat: 5 }, /between quotes/],
+    [{ '{count} games': '{count} Spiele' }, /needs one, other/],
+    [{ '{count} games': { one: 'Ein Spiel', other: '' } }, /needs all/],
+  ]
+  for (const [translations, expected] of wrong) {
+    const found = problems(translations)
+    assert.ok(
+      found.some(({ problem }) => expected.test(problem)),
+      JSON.stringify([translations, found]),
+    )
+    assert.equal(found[0].line, 2)
+  }
+  assert.deepEqual(problems({ '{count} games': { one: 'Ein Spiel', other: '{count} Spiele' } }), [])
+  assert.match(problems({}, 'xx-XX')[0].problem, /no language/)
+  const [broken] = problemsIn(texts, 'de-DE', '{\n  "Chat": "a"\n  "x": "b"\n}')
+  assert.match(broken.problem, /valid JSON/)
+  assert.equal(broken.line, 3)
+})
+
+test('the plugins kept here have the same translate.js and complete files', () => {
+  const [first, ...rest] = fs.readdirSync('official').map(id => `official/${id}`)
+  const read = folder => fs.readFileSync(`${folder}/translate.js`, 'utf8')
+  for (const folder of rest) assert.equal(read(folder), read(first), folder)
+  for (const folder of [first, ...rest]) {
+    const all = readFolder(folder, /^(screenshots|\..*)$/)
+    const texts = [...textsOf(all).keys()]
+    for (const language of Object.keys(LANGUAGES)) {
+      const translations = JSON.parse(all[`locales/${language}.json`])
+      const missing = texts.filter(text => !(text in translations))
+      assert.deepEqual(missing, [], `${folder}: run node scripts/locales.mjs`)
+    }
+  }
+})
+
+test('numbers take the right form', async () => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'translate-'))
+  fs.mkdirSync(`${folder}/locales`)
+  fs.writeFileSync(`${folder}/package.json`, '{ "type": "module" }')
+  fs.copyFileSync('official/steam-chat/translate.js', `${folder}/translate.js`)
+  const slavic = { one: '{count} one', few: '{count} few', many: '{count} many' }
+  const LOCALES = {
+    'ru-RU': { '{count} games': slavic, 'Hi {name}': 'Privet {name}' },
+    'pl-PL': { '{count} games': slavic },
+    'fr-FR': { '{count} games': { one: '{count} one', other: '{count} other' } },
+    'zh-CN': { '{count} games': '{count} x' },
+  }
+  fs.writeFileSync(
+    `${folder}/locales/index.js`,
+    `export const LOCALES = ${JSON.stringify(LOCALES)}`,
+  )
+  const { many, rich, t } = await import(pathToFileURL(`${folder}/translate.js`))
+  const say = (language, ...counts) => {
+    globalThis.sgi = { language }
+    return counts.map(count => many('{count} game', '{count} games', count)).join(', ')
+  }
+  assert.equal(say('en-US', 0, 1, 2), '0 games, 1 game, 2 games')
+  assert.equal(say('it-IT', 1, 2), '1 game, 2 games', 'not translated')
+  assert.equal(
+    say('ru-RU', 1, 2, 5, 11, 12, 21, 22, 111, 1.5),
+    '1 one, 2 few, 5 many, 11 many, 12 many, 21 one, 22 few, 111 many, 1.5 few',
+  )
+  assert.equal(say('pl-PL', 1, 2, 5, 12, 21, 22), '1 one, 2 few, 5 many, 12 many, 21 many, 22 few')
+  assert.equal(say('fr-FR', 0, 1, 2), '0 one, 1 one, 2 other')
+  assert.equal(say('zh-CN', 1, 2), '1 x, 2 x')
+  globalThis.sgi = { language: 'ru-RU' }
+  assert.equal(t('Hi {name}', { name: '{name} $&' }), 'Privet {name} $&')
+  assert.deepEqual(rich('Hi {name}', { name: 7 }), ['Privet ', 7])
+  delete globalThis.sgi
+  assert.deepEqual(isTranslation('official/steam-chat/locales/zh-CN.json'), true)
+  assert.deepEqual(isTranslation('official/steam-chat/locales/index.js'), false)
+})
+
+test('a translation gets a comment of its own', () => {
+  const one = {
+    files: ['official/steam-chat/locales/zh-CN.json'],
+    reports: [],
+    runUrl: 'https://x',
+  }
+  assert.match(commentFor({ ...one, passed: true }), /Thank you/)
+  assert.match(commentFor({ ...one, passed: false }), /Files changed/)
+  const more = [...one.files, 'official/steam-chat/background.js']
+  assert.doesNotMatch(commentFor({ ...one, files: more, passed: true }), /Thank you/)
 })

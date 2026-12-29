@@ -5,11 +5,12 @@
 //   picker.js     emoticons, stickers    upload.js     sending pictures
 //   menu.js       menus and dialogs      dom.js        helpers
 
+import { t } from '../translate.js'
 import { $, attempt, badgeOf, face, iconButton, isOnline, make, nameOf, say, statusOf } from './dom.js'
 import { icon } from './icons.js'
 import { setTyping, showList, startList } from './list.js'
 import { friendMenu, groupMenu, openMenu, openTrade } from './menu.js'
-import { addMessage, changeReaction, clearMessages, showMessages, showProblem } from './messages.js'
+import { addMessage, changeReaction, clearMessages, redrawMessages, showMessages, showProblem } from './messages.js'
 import { openPicker, startPicker } from './picker.js'
 import { checkPicture, sendPicture } from './upload.js'
 
@@ -18,6 +19,19 @@ const TALLEST = 140 // Of the box you type in, in pixels.
 const TELL_TYPING_EVERY = 8 * 1000
 
 await sgi.ready
+
+// What index.html leaves empty.
+function drawLabels() {
+  const setLabel = (id, label) => Object.assign($(id), { ariaLabel: label, title: label })
+  setLabel('add', t('Add a friend'))
+  setLabel('attach', t('Send a picture'))
+  setLabel('emoticons', t('Emoticons and stickers'))
+  $('send').ariaLabel = t('Send')
+  $('search').placeholder = t('Search')
+  $('search').ariaLabel = t('Search friends and groups')
+  $('empty').textContent = t('Pick a friend or group to start chatting.')
+}
+drawLabels()
 const inWindow = Boolean(sgi.window)
 document.body.classList.toggle('alone', inWindow)
 
@@ -37,8 +51,10 @@ function drawHeader() {
   const group = groupOf(current)
   const item = friend ?? group
   if (!item) return
-  const members = membersTotal > 0 ? `${group?.active ?? 0} of ${membersTotal} in chat` : `${group?.active ?? 0} in chat`
-  const more = iconButton('dots', 'More', () => {
+  const active = group?.active ?? 0
+  const members =
+    membersTotal > 0 ? t('{count} of {total} in chat', { count: active, total: membersTotal }) : t('{count} in chat', { count: active })
+  const more = iconButton('dots', t('More'), () => {
     const at = more.getBoundingClientRect()
     openMenu(at.right, at.bottom + 6, friend ? friendMenu(friend) : groupMenu(group, current))
   })
@@ -46,7 +62,7 @@ function drawHeader() {
     group?.rooms.length > 1 &&
     make(
       'select.sgi-select',
-      { 'aria-label': 'Room', onchange: event => open(event.target.value) },
+      { 'aria-label': t('Room'), onchange: event => open(event.target.value) },
       ...group.rooms.map(room =>
         make('option', { value: room.id, selected: room.id === current }, `${room.name}${room.unread ? ' \u2022' : ''}`),
       ),
@@ -60,9 +76,9 @@ function drawHeader() {
       make(`span${friend?.playing ? '.playing' : ''}`, {}, friend ? statusOf(friend) : members),
     ),
     rooms,
-    friend && iconButton('exchange', 'Send a trade', () => attempt(() => openTrade(friend))),
+    friend && iconButton('exchange', t('Send a trade'), () => attempt(() => openTrade(friend))),
     !inWindow &&
-      iconButton('external', 'Open in a window', () =>
+      iconButton('external', t('Open in a window'), () =>
         attempt(() =>
           sgi.windows.open({ id: current, title: nameOf(item), page: 'chat', data: { chat: current }, width: 420, height: 600 }),
         ),
@@ -81,7 +97,7 @@ function draw() {
 function drawTyping() {
   const friend = friendOf(current)
   const isTyping = friend && (typingUntil.get(current) ?? 0) > Date.now()
-  $('typing').textContent = isTyping ? `${nameOf(friend)} is typing...` : ''
+  $('typing').textContent = isTyping ? t('{name} is typing...', { name: nameOf(friend) }) : ''
 }
 
 function stopTyping(chat) {
@@ -119,8 +135,8 @@ async function showMembers(chat) {
           ),
         ]
   $('members').replaceChildren(
-    ...part('Online', members.shown.filter(isOnline)),
-    ...part('Offline', members.shown.filter(person => !isOnline(person))),
+    ...part(t('Online'), members.shown.filter(isOnline)),
+    ...part(t('Offline'), members.shown.filter(person => !isOnline(person))),
   )
   $('members').hidden = inWindow
 }
@@ -134,7 +150,7 @@ async function open(chat) {
   $('chat').hidden = false
   setPicture(null)
   $('text').value = drafts.get(chat) ?? ''
-  $('text').placeholder = `Message ${nameOf(item)}`
+  $('text').placeholder = t('Message {name}', { name: nameOf(item) })
   grow()
   clearMessages(chat)
   draw()
@@ -188,8 +204,8 @@ function setPicture(file) {
     return
   }
   picture = { file, url: URL.createObjectURL(file) }
-  const remove = make('button.sgi-button.icon.small', { 'aria-label': 'Remove', title: 'Remove', onclick: () => setPicture(null) }, icon('x'))
-  $('picture').replaceChildren(make('img', { alt: 'The picture to send', src: picture.url }), remove)
+  const remove = make('button.sgi-button.icon.small', { 'aria-label': t('Remove'), title: t('Remove'), onclick: () => setPicture(null) }, icon('x'))
+  $('picture').replaceChildren(make('img', { alt: t('The picture to send'), src: picture.url }), remove)
   $('picture').hidden = false
   $('text').focus()
 }
@@ -217,7 +233,7 @@ async function send() {
       })
     }
   } catch (error) {
-    say(`Not sent. ${error.message}`)
+    say(t('Not sent. {reason}', { reason: error.message }))
   }
   $('picture').classList.remove('sending')
   $('send').disabled = false
@@ -277,6 +293,15 @@ $('emoticons').onclick = () =>
 sgi.on('overview', changed => {
   overview = changed
   draw()
+})
+sgi.on('language-changed', () => {
+  drawLabels()
+  draw()
+  drawTyping()
+  if (!current) return
+  $('text').placeholder = t('Message {name}', { name: nameOf(friendOf(current) ?? groupOf(current)) })
+  redrawMessages()
+  void showMembers(current)
 })
 sgi.on('message', ({ chat, message }) => {
   if (!message.mine) stopTyping(chat)

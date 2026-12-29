@@ -1,6 +1,7 @@
 // Small helpers for building the page. Everything is set as text, never as HTML: names and messages are
 // written by other people.
 
+import { later, t } from '../translate.js'
 import { icon } from './icons.js'
 
 export const $ = id => document.getElementById(id)
@@ -23,15 +24,17 @@ export function make(what, props = {}, ...children) {
 export const iconButton = (name, label, onclick) =>
   make('button.sgi-button.ghost.icon', { 'aria-label': label, 'data-tooltip': label, onclick }, icon(name))
 
-const STATES = ['Offline', 'Online', 'Busy', 'Away', 'Away', 'Online', 'Online']
+const [OFFLINE, ONLINE, BUSY, AWAY] = [later('Offline'), later('Online'), later('Busy'), later('Away')]
+// By Steam's number for each.
+const STATES = [OFFLINE, ONLINE, BUSY, AWAY, AWAY, ONLINE, ONLINE]
 
 export const nameOf = person => person.nickname || person.name
 export const isOnline = person => person.playing || (person.state > 0 && person.state < 7)
 
 export function statusOf(person) {
-  if (person.playing) return person.game ? `Playing ${person.game}` : 'In a game'
-  if (isOnline(person)) return STATES[person.state]
-  return person.lastOnline ? `Last online ${ago(person.lastOnline)}` : 'Offline'
+  if (person.playing) return person.game ? t('Playing {game}', { game: person.game }) : t('In a game')
+  if (isOnline(person)) return t(STATES[person.state])
+  return person.lastOnline ? t('Last online {when}', { when: ago(person.lastOnline) }) : t(OFFLINE)
 }
 
 function ago(seconds) {

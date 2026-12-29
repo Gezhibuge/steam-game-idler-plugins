@@ -1,5 +1,6 @@
 // Reads items and inventories into the small shape the rest of the plugin uses.
 
+import { t } from '../translate.js'
 import { me, remember, steam } from './steam.js'
 
 const PAGE = 2000
@@ -18,7 +19,7 @@ export function readItem(asset, about = {}) {
     contextId: String(asset.contextid),
     assetId: String(asset.assetid),
     amount: Number(asset.amount ?? 1),
-    name: about.market_name || about.name || 'Unknown item',
+    name: about.market_name || about.name || t('Unknown item'),
     marketName: about.market_hash_name || '',
     type: about.type || '',
     icon: about.icon_url || '',
@@ -77,9 +78,9 @@ async function readTheirs(steamId, appId, start) {
   const response = await sgi.steam.fetch(
     `https://steamcommunity.com/inventory/${steamId}/${appId}/${CONTEXTS[appId]}?${query}`,
   )
-  if (response.status === 403) throw new Error('Their inventory is private.')
-  if (response.status === 429) throw new Error('Steam says that\u2019s too many inventories at once. Try again in a few minutes.')
-  if (!response.ok) throw new Error(`Steam answered ${response.status}`)
+  if (response.status === 403) throw new Error(t('Their inventory is private.'))
+  if (response.status === 429) throw new Error(t('Steam says that\u2019s too many inventories at once. Try again in a few minutes.'))
+  if (!response.ok) throw new Error(t('Steam answered {code}', { code: response.status }))
   // Nothing at all when there are no items from this game.
   return (await response.json()) ?? {}
 }
@@ -104,7 +105,7 @@ export const missingCards = remember(10, async key => {
   const [appId, foil] = key.split('/')
   const page = `https://steamcommunity.com/profiles/${me}/gamecards/${appId}/?l=english${foil ? '&border=1' : ''}`
   const response = await sgi.steam.fetch(page)
-  if (!response.ok) throw new Error(`Steam answered ${response.status}`)
+  if (!response.ok) throw new Error(t('Steam answered {code}', { code: response.status }))
   const cards = (await response.text()).split(/<div class="badge_card_set_card /).slice(1)
   if (cards.length === 0) return null
   return cards
@@ -141,7 +142,7 @@ const priceOf = remember(60, async key => {
   })
   // Asking on would only make it last longer.
   if (response.status === 429) busyUntil = Date.now() + 2 * 60 * 1000
-  if (!response.ok) throw new Error(`Steam answered ${response.status}`)
+  if (!response.ok) throw new Error(t('Steam answered {code}', { code: response.status }))
   const book = (await response.json()).data?.data ?? {}
   currency = book.eCurrency ?? currency
   return book.amtMinSellOrder ?? null

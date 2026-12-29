@@ -13,6 +13,7 @@ import * as messages from './background/messages.js'
 import * as people from './background/people.js'
 import { me, now, steam, toSteamId } from './background/steam.js'
 import { plain } from './shared/text.js'
+import { many, t } from './translate.js'
 
 const EMOTICONS = 9331 // The message that brings the user's emoticons and stickers.
 const PREVIEWS = 15
@@ -52,7 +53,10 @@ async function loadConversations() {
   )
 }
 
-const preview = message => `${message.mine ? 'You: ' : ''}${plain(message.text)}`
+const preview = message => {
+  const text = plain(message.text)
+  return message.mine ? t('You: {message}', { message: text }) : text
+}
 
 const overview = () => ({
   me: people.self(),
@@ -75,7 +79,7 @@ async function showChanges() {
     friends.reduce((sum, friend) => sum + (friend.muted ? 0 : friend.unread), 0) +
     groups.filter(group => !group.muted && group.rooms.some(room => room.unread)).length
   await sgi.ui.setBadge(waiting)
-  await sgi.ui.setStatus(waiting > 0 ? `${waiting} unread` : null)
+  await sgi.ui.setStatus(waiting > 0 ? many('{count} unread', '{count} unread', waiting) : null)
   await sgi.ui.send('overview', overview())
 }
 
@@ -274,6 +278,7 @@ await showChanges()
 let leftWaiting = new Set(await sgi.storage.get('leftWaiting', []))
 const decided = new Set() // Nobody is looked at twice, unless the settings change.
 sgi.on('settings-changed', () => decided.clear())
+sgi.on('language-changed', showChanges)
 
 /** Returns the names of who was accepted. */
 async function acceptRequests() {
@@ -316,10 +321,10 @@ setInterval(async () => {
     const fresh = requests.filter(person => !known.has(person.steamId))
     known = new Set(requests.map(person => person.steamId))
     if (fresh.length > 0 && (await sgi.settings.get('notify'))) {
-      for (const person of fresh) await sgi.notify('New friend request', person.name)
+      for (const person of fresh) await sgi.notify(t('New friend request'), person.name)
     }
     if (accepted.length > 0 && (await sgi.settings.get('notify'))) {
-      for (const name of accepted) await sgi.notify('Friend request accepted', name)
+      for (const name of accepted) await sgi.notify(t('Friend request accepted'), name)
     }
     await showChanges()
   } catch (error) {

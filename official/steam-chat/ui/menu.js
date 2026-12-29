@@ -1,5 +1,6 @@
 // The menu for a friend or group, and the small windows it opens.
 
+import { t } from '../translate.js'
 import { $, attempt, face, make, nameOf, say, statusOf } from './dom.js'
 import { icon } from './icons.js'
 
@@ -37,16 +38,16 @@ $('menu').onkeydown = event => {
 
 const toWindow = (chat, title) => [
   'external',
-  'Open in a window',
+  t('Open in a window'),
   () => sgi.windows.open({ id: chat, title, page: 'chat', data: { chat }, width: 420, height: 600 }),
 ]
 const shared = item => [
   item.favorite
-    ? ['star-empty', 'Remove from favorites', () => background.call('favorite', { id: item.id, on: false })]
-    : ['star', 'Add to favorites', () => background.call('favorite', { id: item.id, on: true })],
+    ? ['star-empty', t('Remove from favorites'), () => background.call('favorite', { id: item.id, on: false })]
+    : ['star', t('Add to favorites'), () => background.call('favorite', { id: item.id, on: true })],
   item.muted
-    ? ['bell', 'Unmute', () => background.call('mute', { id: item.id, on: false })]
-    : ['bell-off', 'Mute', () => background.call('mute', { id: item.id, on: true })],
+    ? ['bell', t('Unmute'), () => background.call('mute', { id: item.id, on: false })]
+    : ['bell-off', t('Mute'), () => background.call('mute', { id: item.id, on: true })],
 ]
 
 export const openTrade = friend => {
@@ -55,27 +56,27 @@ export const openTrade = friend => {
 }
 
 export const friendMenu = friend => [
-  ['user', 'View profile', () => sgi.openLink(`https://steamcommunity.com/profiles/${friend.steamId}`)],
-  ['exchange', 'Send a trade', () => openTrade(friend)],
+  ['user', t('View profile'), () => sgi.openLink(`https://steamcommunity.com/profiles/${friend.steamId}`)],
+  ['exchange', t('Send a trade'), () => openTrade(friend)],
   !sgi.window && toWindow(friend.id, nameOf(friend)),
   null,
   ...shared(friend),
-  ['tag', 'Set a nickname', () => askNickname(friend)],
+  ['tag', t('Set a nickname'), () => askNickname(friend)],
   null,
   [
     'user-minus',
-    'Remove friend',
+    t('Remove friend'),
     () =>
-      confirm(`Remove ${nameOf(friend)}?`, 'You\u2019ll no longer be friends on Steam.', 'Remove', () =>
+      confirm(t('Remove {name}?', { name: nameOf(friend) }), t('You\u2019ll no longer be friends on Steam.'), t('Remove'), () =>
         background.call('remove', friend.steamId),
       ),
     true,
   ],
   [
     'ban',
-    'Block',
+    t('Block'),
     () =>
-      confirm(`Block ${nameOf(friend)}?`, 'They\u2019ll be removed from your friends and can\u2019t message you.', 'Block', () =>
+      confirm(t('Block {name}?', { name: nameOf(friend) }), t('They\u2019ll be removed from your friends and can\u2019t message you.'), t('Block'), () =>
         background.call('block', friend.steamId),
       ),
     true,
@@ -89,9 +90,9 @@ export const groupMenu = (group, chat = group.mainRoom) =>
     null,
     [
       'sign-out',
-      'Leave group',
+      t('Leave group'),
       () =>
-        confirm(`Leave ${group.name}?`, 'You\u2019ll need an invite to come back.', 'Leave', () =>
+        confirm(t('Leave {name}?', { name: group.name }), t('You\u2019ll need an invite to come back.'), t('Leave'), () =>
           background.call('leave', group.id),
         ),
       true,
@@ -105,7 +106,7 @@ function openDialog(...children) {
   return dialog
 }
 const cancel = () =>
-  make('button.sgi-button', { onclick: () => $('dialog').close() }, 'Cancel')
+  make('button.sgi-button', { onclick: () => $('dialog').close() }, t('Cancel'))
 
 function confirm(title, text, action, run) {
   openDialog(
@@ -130,7 +131,7 @@ function confirm(title, text, action, run) {
 }
 
 function askNickname(friend) {
-  const field = make('input.sgi-input', { value: friend.nickname, placeholder: friend.name, maxLength: 60, 'aria-label': 'Nickname' })
+  const field = make('input.sgi-input', { value: friend.nickname, placeholder: friend.name, maxLength: 60, 'aria-label': t('Nickname') })
   const form = make(
     'form',
     {
@@ -140,19 +141,20 @@ function askNickname(friend) {
         void attempt(() => background.call('nickname', { steamId: friend.steamId, nickname: field.value.trim() }))
       },
     },
-    make('h2.sgi-title', {}, 'Set a nickname'),
-    make('p', {}, 'Only you see it. Leave it empty to use their own name.'),
+    make('h2.sgi-title', {}, t('Set a nickname')),
+    make('p', {}, t('Only you see it. Leave it empty to use their own name.')),
     field,
-    make('div.sgi-actions', {}, cancel(), make('button.sgi-button.primary', { type: 'submit' }, 'Save')),
+    make('div.sgi-actions', {}, cancel(), make('button.sgi-button.primary', { type: 'submit' }, t('Save'))),
   )
   openDialog(form)
   field.select()
 }
 
 export function askFriend() {
-  const field = make('input.sgi-input', { placeholder: 'Profile link or friend code', 'aria-label': 'Profile link or friend code' })
+  const label = t('Profile link or friend code')
+  const field = make('input.sgi-input', { placeholder: label, 'aria-label': label })
   const result = make('div.found')
-  const find = make('button.sgi-button.primary', { type: 'submit' }, 'Find')
+  const find = make('button.sgi-button.primary', { type: 'submit' }, t('Find'))
 
   const show = person => {
     const add = make(
@@ -164,10 +166,10 @@ export function askFriend() {
           add.disabled = false
           if (!outcome) return
           $('dialog').close()
-          say(outcome === 'added' ? `You and ${person.name} are now friends` : 'Friend request sent')
+          say(outcome === 'added' ? t('You and {name} are now friends', { name: person.name }) : t('Friend request sent'))
         },
       },
-      'Add',
+      t('Add'),
     )
     result.replaceChildren(
       face(person),
@@ -192,8 +194,8 @@ export function askFriend() {
           find.disabled = false
         },
       },
-      make('h2.sgi-title', {}, 'Add a friend'),
-      make('p', {}, 'Paste a link to their Steam profile, or their friend code.'),
+      make('h2.sgi-title', {}, t('Add a friend')),
+      make('p', {}, t('Paste a link to their Steam profile, or their friend code.')),
       make('div.finder', {}, field, find),
       result,
       make('div.sgi-actions', {}, cancel()),

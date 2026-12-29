@@ -31,6 +31,10 @@ My plugin should: [describe what you want it to do]
 
 Your code stays in your own public repository, and you only submit a link to it here. See the **[submission guide](https://steamgameidler.com/docs/plugins/submitting)** for the full steps, the rules and how reviews work.
 
+# Translating a Plugin
+
+Help make the official plugins available in your language. It takes no coding and nothing to install. See the **[translation guide](./TRANSLATING.md)**.
+
 # Plugins
 
 <!-- plugins:start - written by scripts/readme.mjs, so changes here get replaced -->

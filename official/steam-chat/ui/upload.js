@@ -1,12 +1,14 @@
 // Sends a picture the way Steam's own chat does: ask where to put it, put it there, say it's done.
 
+import { t } from '../translate.js'
+
 const CHAT = 'https://steamcommunity.com/chat'
 const MOST = 10 * 1024 * 1024
 export const KINDS = ['image/png', 'image/jpeg', 'image/gif']
 
 export function checkPicture(file) {
-  if (!KINDS.includes(file.type)) throw new Error('Steam takes PNG, JPG and GIF pictures.')
-  if (file.size > MOST) throw new Error('That picture is over 10 MB, the most Steam takes.')
+  if (!KINDS.includes(file.type)) throw new Error(t('Steam takes PNG, JPG and GIF pictures.'))
+  if (file.size > MOST) throw new Error(t('That picture is over 10 MB, the most Steam takes.'))
 }
 
 async function ask(step, fields) {
@@ -16,7 +18,7 @@ async function ask(step, fields) {
     body: new URLSearchParams({ sessionid: '{sessionid}', l: 'english', ...fields }),
   })
   const answer = await response.json().catch(() => ({}))
-  if (answer.success !== 1) throw new Error(answer.message || 'Steam didn\u2019t take the picture.')
+  if (answer.success !== 1) throw new Error(answer.message || t('Steam didn\u2019t take the picture.'))
   return answer
 }
 
@@ -41,7 +43,7 @@ export async function sendPicture(chat, file) {
     headers: Object.fromEntries(result.request_headers.map(({ name, value }) => [name, value])),
     body: bytes,
   })
-  if (!put.ok) throw new Error('The picture couldn\u2019t be uploaded.')
+  if (!put.ok) throw new Error(t('The picture couldn\u2019t be uploaded.'))
 
   const [group, room] = chat.split('/')
   await ask('commitfileupload', {

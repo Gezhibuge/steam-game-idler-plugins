@@ -1,7 +1,8 @@
 // The offers waiting for an answer.
 
+import { t } from '../translate.js'
 import { act, drawOffer } from './card.js'
-import { askAgain, button, copy, empty, make, page, plural, say, setCurrency, show } from './dom.js'
+import { askAgain, button, copy, empty, givesWhat, make, page, say, setCurrency, show } from './dom.js'
 import { openEditor } from './editor.js'
 import { icon } from './icons.js'
 import { offerTrade } from './start.js'
@@ -15,38 +16,51 @@ const backToOffers = () => {
 }
 
 function automatic({ gifts, swaps, friendsOnly }) {
-  const what = [gifts && 'gifts', swaps && 'fair card swaps'].filter(Boolean).join(' and ')
-  return what
-    ? make('span.auto.on', {}, icon('gift'), `Accepting ${what} ${friendsOnly ? 'from friends ' : ''}automatically`)
-    : make('span.auto', {}, icon('gift'), 'You can have gifts and fair swaps accepted for you in Settings')
+  if (!gifts && !swaps) {
+    return make('span.auto', {}, icon('gift'), t('You can have gifts and fair swaps accepted for you in Settings'))
+  }
+  // Whole sentences, since other languages put these words elsewhere.
+  const text =
+    gifts && swaps
+      ? friendsOnly
+        ? t('Accepting gifts and fair card swaps from friends automatically')
+        : t('Accepting gifts and fair card swaps automatically')
+      : gifts
+        ? friendsOnly
+          ? t('Accepting gifts from friends automatically')
+          : t('Accepting gifts automatically')
+        : friendsOnly
+          ? t('Accepting fair card swaps from friends automatically')
+          : t('Accepting fair card swaps automatically')
+  return make('span.auto.on', {}, icon('gift'), text)
 }
 
 function draw(offer) {
   const accept = button(
-    'Accept',
+    t('Accept'),
     async event => {
       // Giving something away takes a second press.
-      if (offer.give.length > 0 && !askAgain(accept, `Give ${plural(offer.give.length, 'item')}?`)) return
+      if (offer.give.length > 0 && !askAgain(accept, givesWhat(offer.give.length))) return
       const outcome = await act(event, () => sgi.background.call('accept', offer.id))
-      if (outcome === 'confirm') say('Accepted. Now confirm it in the Steam app.')
-      else if (outcome) say('Accepted')
+      if (outcome === 'confirm') say(t('Accepted. Now confirm it in the Steam app.'))
+      else if (outcome) say(t('Accepted'))
     },
     { kind: 'primary' },
   )
-  const decline = button('Decline', event => act(event, () => sgi.background.call('decline', offer.id)), { kind: 'danger' })
-  const counter = button('Counter', () => {
+  const decline = button(t('Decline'), event => act(event, () => sgi.background.call('decline', offer.id)), { kind: 'danger' })
+  const counter = button(t('Counter'), () => {
     isEditing = true
     openEditor({
       person: offer.person,
       counterTo: offer.id,
       give: offer.give,
       get: offer.get,
-      back: 'Back to offers',
+      back: t('Back to offers'),
       onBack: backToOffers,
       onSent: backToOffers,
     })
   })
-  const reminder = offer.give.length > 0 && make('span.quiet.reminder', {}, icon('phone'), 'Confirm in the Steam app after accepting')
+  const reminder = offer.give.length > 0 && make('span.quiet.reminder', {}, icon('phone'), t('Confirm in the Steam app after accepting'))
   return drawOffer(offer, { left: [decline, counter], right: [reminder, accept] })
 }
 
@@ -60,13 +74,13 @@ function drawAll({ received, problem, currency, automatic: settings }) {
       {},
       automatic(settings),
       button(
-        'Copy trade link',
+        t('Copy trade link'),
         async event => {
           const element = event.currentTarget
           element.disabled = true
           try {
             copy(await sgi.background.call('trade-link'))
-            say('Trade link copied')
+            say(t('Trade link copied'))
           } catch (error) {
             say(error.message)
           }
@@ -75,7 +89,7 @@ function drawAll({ received, problem, currency, automatic: settings }) {
         { symbol: 'link' },
       ),
       button(
-        'Check now',
+        t('Check now'),
         event => {
           event.currentTarget.disabled = true
           // Draws this again when it's done, with the button back on.
@@ -84,7 +98,7 @@ function drawAll({ received, problem, currency, automatic: settings }) {
         { symbol: 'refresh' },
       ),
       button(
-        'Offer a trade',
+        t('Offer a trade'),
         () => {
           isEditing = true
           void offerTrade(backToOffers)
@@ -94,11 +108,12 @@ function drawAll({ received, problem, currency, automatic: settings }) {
     ),
     problem && make('p.sgi-notice.danger', {}, problem),
     ...received.map(draw),
-    received.length === 0 && !problem && empty('exchange', 'No offers waiting.'),
+    received.length === 0 && !problem && empty('exchange', t('No offers waiting.')),
   )
   page.scrollTop = top
 }
 
 const refresh = async () => drawAll(await sgi.background.call('offers'))
 sgi.on('offers', drawAll)
+sgi.on('language-changed', refresh)
 await refresh()

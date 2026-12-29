@@ -4,6 +4,7 @@
 //   board.js   what's going on once it's connected
 //   dom.js     helpers
 
+import { t } from '../translate.js'
 import { drawBoard } from './board.js'
 import { make } from './dom.js'
 import { drawServers, drawSetup, drawTrouble } from './setup.js'
@@ -26,7 +27,7 @@ function draw(state) {
   // A dropped connection keeps the board up, since it's usually back in seconds.
   const isWaiting = state.status === 'connecting' && !state.server
   if (isWaiting) {
-    main.replaceChildren(make('div.waiting', {}, make('span.sgi-spinner'), 'Connecting to Discord...'))
+    main.replaceChildren(make('div.waiting', {}, make('span.sgi-spinner'), t('Connecting to Discord...')))
   } else if (state.status === 'setup') main.replaceChildren(drawSetup())
   else if (state.status === 'problem') main.replaceChildren(drawTrouble(state))
   else if (state.status === 'choose' || isChanging) {
@@ -47,6 +48,10 @@ sgi.on('state', state => {
   // The server that was picked is connected, so there's nothing left to pick.
   if (isChanging && state.server !== latest.server) isChanging = false
   draw(state)
+})
+sgi.on('language-changed', async () => {
+  stage = null // Setting up is drawn again too.
+  draw(await sgi.background.call('state'))
 })
 draw(await sgi.background.call('state'))
 // Idling can change without a command, from SGI itself.

@@ -2,6 +2,8 @@
 // tested by itself. The first two decide what may be accepted without asking, so they're strict:
 // anything unclear is left for the user.
 
+import { t } from '../translate.js'
+
 const ACTIVE = 2 // Steam's trade_offer_state for one waiting for an answer.
 const NEW_ACCOUNT_DAYS = 30
 
@@ -103,8 +105,8 @@ export function labelItems(offer, owned, missing) {
     if (!item.card || have === 0) return item
     // The same card can be on both sides.
     const left = have - giving.get(item.marketName) + (getting.get(item.marketName) ?? 0)
-    if (left <= 0) return { ...item, label: 'Your last one', tone: 'warning' }
-    return { ...item, label: `You have ${have}`, tone: 'muted' }
+    if (left <= 0) return { ...item, label: t('Your last one'), tone: 'warning' }
+    return { ...item, label: t('You have {count}', { count: have }), tone: 'muted' }
   })
   const get = offer.get.map(item => {
     if (!item.card) return item
@@ -112,10 +114,10 @@ export function labelItems(offer, owned, missing) {
     if (needed?.map(bareName).includes(bareName(item.name))) {
       const arriving = offer.get.filter(other => other.card && setOf(other) === setOf(item)).map(other => bareName(other.name))
       const completes = needed.every(name => arriving.includes(bareName(name)))
-      return { ...item, label: completes ? 'Completes the set' : 'You need this', tone: 'success' }
+      return { ...item, label: completes ? t('Completes the set') : t('You need this'), tone: 'success' }
     }
     const have = owned.get(item.marketName) ?? 0
-    return have > 0 ? { ...item, label: `You have ${have}`, tone: 'muted' } : item
+    return have > 0 ? { ...item, label: t('You have {count}', { count: have }), tone: 'muted' } : item
   })
   return { ...offer, give, get }
 }

@@ -1,5 +1,6 @@
 // Group chats. A group has one or more rooms, and a chat is always one room: its id is "group/room".
 
+import { t } from '../translate.js'
 import { hex, me, steam, toSteamId } from './steam.js'
 import { isFavorite, loadPeople, meet, nameOf, peopleNamed } from './people.js'
 import { plain } from '../shared/text.js'
@@ -17,7 +18,7 @@ function read({ group_summary: about, user_chat_group_state: mine = {} }) {
   const seen = new Map((mine.user_chat_room_state ?? []).map(room => [room.chat_id, room]))
   return {
     id: about.chat_group_id,
-    name: about.chat_group_name || 'Group chat',
+    name: about.chat_group_name || t('Group chat'),
     avatar: hex(about.chat_group_avatar_sha),
     active: about.active_member_count ?? 0,
     mainRoom: `${about.chat_group_id}/${about.default_chat_id}`,
@@ -27,7 +28,7 @@ function read({ group_summary: about, user_chat_group_state: mine = {} }) {
       .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
       .map(room => ({
         id: `${about.chat_group_id}/${room.chat_id}`,
-        name: room.chat_name || 'Main room',
+        name: room.chat_name || t('Main room'),
         lastMessage: room.time_last_message ?? 0,
         lastText: room.last_message ?? '',
         lastFrom: room.accountid_last_message ? toSteamId(room.accountid_last_message) : null,
@@ -52,7 +53,11 @@ export const listGroups = () =>
     favorite: isFavorite(group.id),
     rooms: group.rooms.map(({ lastText, lastFrom, ...room }) => ({
       ...room,
-      preview: lastText ? `${lastFrom === me ? 'You' : nameOf(lastFrom)}: ${plain(lastText)}` : '',
+      preview: !lastText
+        ? ''
+        : lastFrom === me
+          ? t('You: {message}', { message: plain(lastText) })
+          : `${nameOf(lastFrom)}: ${plain(lastText)}`,
     })),
   }))
 

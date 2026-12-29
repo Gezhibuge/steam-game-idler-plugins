@@ -1,8 +1,10 @@
 // The comment a pull request gets after its check.
+import { isTranslation } from './locales.mjs'
 import { isId } from './manifest.mjs'
 import { describe, plain } from './report.mjs'
 
 export const MARKER = '<!-- plugin check -->'
+const TRANSLATING = 'https://github.com/zevnda/steam-game-idler-plugins/blob/main/TRANSLATING.md'
 const DOCS = 'https://steamgameidler.com/docs/plugins/submitting'
 // GitHub's own limit is 65,536 characters.
 const MAX_LENGTH = 60_000
@@ -16,6 +18,12 @@ export function commentFor({ files, reports, passed, runUrl }) {
   // One that changes the check itself could make it say anything.
   if (!files.every(isPluginFile)) {
     return `${MARKER}\n**This changes more than plugins**, so we'll check it by hand. To submit a plugin, only add or change its file in \`plugins/\`.\n\n${footer}`
+  }
+  if (files.every(isTranslation)) {
+    const text = passed
+      ? '**Thank you, the automatic checks passed.** Next, someone reads the translation. It reaches everyone with the next version of the plugin.'
+      : '**Something in the translation needs fixing.** Open **Files changed** above: each problem is shown under its line. The check runs again after every change to this pull request.'
+    return `${MARKER}\n${text}\n\n[Log](${runUrl}) · [How translating works](${TRANSLATING})`
   }
   const known = reports.filter(report => isId(report?.id) && Array.isArray(report.problems))
   const parts = known.map(describe)

@@ -1,5 +1,6 @@
 // The left side: favorites, requests, chats and friends.
 
+import { t } from '../translate.js'
 import { $, attempt, badgeOf, face, isOnline, make, nameOf, shortDay, statusOf } from './dom.js'
 import { icon } from './icons.js'
 import { askFriend, friendMenu, groupMenu, openMenu } from './menu.js'
@@ -7,7 +8,7 @@ import { askFriend, friendMenu, groupMenu, openMenu } from './menu.js'
 // Friends you haven't talked to for longer are listed as online or offline instead.
 const RECENT = 30 * 24 * 60 * 60
 
-const folded = new Set(['Offline'])
+const folded = new Set(['offline'])
 const typing = new Set()
 
 let data = { friends: [], groups: [], requests: [] }
@@ -28,7 +29,7 @@ const atPointer = items => event => {
 }
 
 function row(chat, picture, name, detail, { className = '', time, unread, muted, menu }) {
-  const count = unread === true ? make('span.unread', { title: 'New messages' }) : unread > 0 && make('span.count', {}, unread)
+  const count = unread === true ? make('span.unread', { title: t('New messages') }) : unread > 0 && make('span.count', {}, unread)
   return make(
     'button.row',
     { onclick: () => openChat(chat), oncontextmenu: atPointer(menu), 'aria-current': String(chat === current) },
@@ -49,7 +50,7 @@ function friendRow(friend, asChat) {
     friend.id,
     face(friend),
     nameOf(friend),
-    isTypingNow ? 'is typing...' : asChat && friend.preview ? friend.preview : statusOf(friend),
+    isTypingNow ? t('is typing...') : asChat && friend.preview ? friend.preview : statusOf(friend),
     {
       className: isTypingNow ? '.typing' : asChat && friend.preview ? '' : status,
       time: asChat && friend.lastMessage ? shortDay(friend.lastMessage) : null,
@@ -65,7 +66,7 @@ const newestRoom = group => group.rooms.reduce((a, b) => (b.lastMessage > a.last
 function groupRow(group) {
   const open = group.rooms.find(room => room.id === current)
   const room = open ?? group.rooms.find(room => room.unread) ?? newestRoom(group)
-  return row(room.id, badgeOf(group), group.name, room.preview || 'No messages yet', {
+  return row(room.id, badgeOf(group), group.name, room.preview || t('No messages yet'), {
     time: room.lastMessage ? shortDay(room.lastMessage) : null,
     unread: group.rooms.some(room => room.unread),
     muted: group.muted,
@@ -73,9 +74,10 @@ function groupRow(group) {
   })
 }
 
-function section(title, rows, count) {
+// `id` is what a section that can be folded is remembered by.
+function section(title, rows, { id, count } = {}) {
   if (rows.length === 0) return []
-  const isFolded = count !== undefined && folded.has(title)
+  const isFolded = count !== undefined && folded.has(id)
   const heading =
     count === undefined
       ? make('div.heading', {}, title)
@@ -84,8 +86,8 @@ function section(title, rows, count) {
           {
             'aria-expanded': String(!isFolded),
             onclick: () => {
-              if (isFolded) folded.delete(title)
-              else folded.add(title)
+              if (isFolded) folded.delete(id)
+              else folded.add(id)
               draw()
             },
           },
@@ -106,9 +108,9 @@ const requestRow = person => () => {
     'div.row.request',
     {},
     face(person, { dot: false }),
-    make('span.text', {}, make('b', {}, person.name), make('span.detail', {}, 'Wants to be friends')),
-    make('button.sgi-button.icon.small', { 'aria-label': 'Decline', title: 'Decline', onclick: answer('remove') }, icon('x')),
-    make('button.sgi-button.icon.small.primary', { 'aria-label': 'Accept', title: 'Accept', onclick: answer('add') }, icon('check')),
+    make('span.text', {}, make('b', {}, person.name), make('span.detail', {}, t('Wants to be friends'))),
+    make('button.sgi-button.icon.small', { 'aria-label': t('Decline'), title: t('Decline'), onclick: answer('remove') }, icon('x')),
+    make('button.sgi-button.icon.small.primary', { 'aria-label': t('Accept'), title: t('Accept'), onclick: answer('add') }, icon('check')),
   )
 }
 
@@ -121,7 +123,7 @@ function draw() {
       .sort((a, b) => isOnline(b) - isOnline(a) || byName(a, b))
     const groups = data.groups.filter(group => group.name.toLowerCase().includes(wanted))
     const rows = [...friends.map(friend => friendRow(friend)), ...groups.map(groupRow)]
-    $('list').replaceChildren(...(rows.length > 0 ? rows : [make('p.none', {}, 'Nobody by that name.')]))
+    $('list').replaceChildren(...(rows.length > 0 ? rows : [make('p.none', {}, t('Nobody by that name.'))]))
     return
   }
 
@@ -151,11 +153,11 @@ function draw() {
 
   $('list').replaceChildren(
     ...(strip.length > 0 ? [make('div.favorites', {}, ...strip)] : []),
-    ...section('Friend requests', data.requests.map(requestRow)),
-    ...section('Chats', chats.map(chat => chat.make)),
-    ...section('Online', rows(online), online.length),
-    ...section('Offline', rows(offline), offline.length),
-    ...(data.friends.length + data.groups.length === 0 ? [make('p.none', {}, 'Add a friend to start chatting.')] : []),
+    ...section(t('Friend requests'), data.requests.map(requestRow)),
+    ...section(t('Chats'), chats.map(chat => chat.make)),
+    ...section(t('Online'), rows(online), { id: 'online', count: online.length }),
+    ...section(t('Offline'), rows(offline), { id: 'offline', count: offline.length }),
+    ...(data.friends.length + data.groups.length === 0 ? [make('p.none', {}, t('Add a friend to start chatting.'))] : []),
   )
 }
 

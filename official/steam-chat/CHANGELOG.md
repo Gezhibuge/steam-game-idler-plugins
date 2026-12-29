@@ -1,3 +1,7 @@
+## 1.1.1
+
+- **New:** can now be translated. [Help with your language](https://github.com/zevnda/steam-game-idler-plugins/blob/main/TRANSLATING.md)
+
 ## 1.1.0
 
 - **New:** accept friend requests automatically, from anyone or only from a Steam level you choose. It's off until you turn it on in the plugin's settings

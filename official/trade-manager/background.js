@@ -10,7 +10,8 @@ import { findSwaps, isFairSwap, isGift, judge, labelItems, setOf, total } from '
 import { countCards, currency, itemsOf, missingCards, withPrices } from './background/items.js'
 import * as offers from './background/offers.js'
 import { friendIds, lookUp, meet, personOf } from './background/people.js'
-import { isPerson, me, now, plural, steam, toAccountId, toSteamId } from './background/steam.js'
+import { isPerson, me, now, steam, toAccountId, toSteamId } from './background/steam.js'
+import { many, t } from './translate.js'
 
 const MOST_SETS = 5 // Looked up for one offer. Each is a page to load.
 
@@ -105,8 +106,8 @@ async function acceptAutomatically(found, settings) {
         const from = personOf(offer.steamId).name
         const items = offer.get.map(item => item.name).join(', ')
         await sgi.notify(
-          gift ? `Accepted a gift from ${from}` : `Accepted a card swap with ${from}`,
-          outcome === 'confirm' ? `${items}. Confirm it in the Steam app.` : items,
+          gift ? t('Accepted a gift from {name}', { name: from }) : t('Accepted a card swap with {name}', { name: from }),
+          outcome === 'confirm' ? t('{items}. Confirm it in the Steam app.', { items }) : items,
         )
       }
     } catch (error) {
@@ -124,10 +125,13 @@ async function announce(settings) {
   if (!settings.notify) return
   for (const offer of fresh) {
     await sgi.notify(
-      `Trade offer from ${offer.person.name}`,
+      t('Trade offer from {name}', { name: offer.person.name }),
       offer.rating === 'careful'
-        ? 'Look at this one carefully before you accept it.'
-        : `You give ${plural(offer.give.length, 'item')}, you get ${plural(offer.get.length, 'item')}`,
+        ? t('Look at this one carefully before you accept it.')
+        : t('You give {give}, you get {get}', {
+            give: many('{count} item', '{count} items', offer.give.length),
+            get: many('{count} item', '{count} items', offer.get.length),
+          }),
     )
   }
 }
@@ -139,7 +143,12 @@ const overview = async () => {
 
 async function show() {
   await sgi.ui.setBadge(received.length)
-  await sgi.ui.setStatus(problem ?? (received.length > 0 ? `${plural(received.length, 'offer')} waiting` : 'No offers waiting'))
+  await sgi.ui.setStatus(
+    problem ??
+      (received.length > 0
+        ? many('{count} offer waiting', '{count} offers waiting', received.length)
+        : t('No offers waiting')),
+  )
   await sgi.ui.send('offers', await overview())
 }
 
@@ -169,7 +178,7 @@ async function runCheck() {
     problem = null
     await announce(settings)
   } catch (error) {
-    problem = `Couldn't check for offers. ${error.message}`
+    problem = t("Couldn't check for offers. {reason}", { reason: error.message })
     console.warn(problem)
   }
   await show()
@@ -177,7 +186,7 @@ async function runCheck() {
 
 const find = (list, id) => {
   const offer = list.find(offer => offer.id === id)
-  if (!offer) throw new Error('This offer is no longer there.')
+  if (!offer) throw new Error(t('This offer is no longer there.'))
   return offer
 }
 
@@ -185,9 +194,9 @@ const find = (list, id) => {
 async function openLink(text) {
   const [, partner] = text.match(/[?&]partner=(\d{1,10})\b/) ?? []
   const [, token] = text.match(/[?&]token=([\w-]{1,20})/) ?? []
-  if (!partner) throw new Error('That doesn\u2019t look like a trade link.')
+  if (!partner) throw new Error(t('That doesn\u2019t look like a trade link.'))
   const steamId = toSteamId(partner)
-  if (!isPerson(steamId) || steamId === me) throw new Error('That\u2019s your own trade link.')
+  if (!isPerson(steamId) || steamId === me) throw new Error(t('That\u2019s your own trade link.'))
   return { ...(await lookUp(steamId)), token: token ?? null }
 }
 
@@ -217,7 +226,7 @@ sgi.ui.handle('cancel', async id => {
 })
 sgi.ui.handle('trade-link', async () => {
   const { trade_offer_access_token: token } = await steam('Econ.GetTradeOfferAccessToken', { generate_new_token: false })
-  if (!token) throw new Error('Steam hasn\u2019t given you a trade link yet.')
+  if (!token) throw new Error(t('Steam hasn\u2019t given you a trade link yet.'))
   return `https://steamcommunity.com/tradeoffer/new/?partner=${toAccountId(me)}&token=${token}`
 })
 sgi.ui.handle('friends', async () => {
@@ -254,5 +263,7 @@ sgi.on('steam-notification', () => {
 })
 
 sgi.on('settings-changed', check)
+// The notes on items are written when an offer is looked at, so that's done again.
+sgi.on('language-changed', check)
 await sgi.steam.listen({ notifications: ['SteamNotificationClient.NotificationsReceived#1'] })
 await check()

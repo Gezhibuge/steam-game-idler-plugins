@@ -29,6 +29,8 @@ jobs:
         with:
           node-version: 24
       - run: node --test 'scripts/**/*.test.mjs'
+      # Problems show up next to their line in the pull request.
+      - run: node scripts/locales.mjs check
       - id: find
         env:
           BASE: ${{ github.event.pull_request.base.sha }}

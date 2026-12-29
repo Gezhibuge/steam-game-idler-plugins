@@ -1,7 +1,7 @@
 {
   "id": "free-game-alerts",
   "name": "Free Game Alerts",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "author": "Steam Game Idler",
   "description": "See what Epic, GOG, itch.io and other stores are giving away, and get a notification for new games.",
   "scope": "app",
