@@ -269,16 +269,57 @@ for (const load of [loadConversations, groups.loadGroups, askForEmoticons]) {
 }
 await showChanges()
 
+// Accepting requests by itself. Ones from before it was turned on were left waiting by the user, so they
+// stay that way. That's saved, so that a request which arrived while SGI was closed isn't one of them.
+let leftWaiting = new Set(await sgi.storage.get('leftWaiting', []))
+const decided = new Set() // Nobody is looked at twice, unless the settings change.
+sgi.on('settings-changed', () => decided.clear())
+
+/** Returns the names of who was accepted. */
+async function acceptRequests() {
+  const { autoAccept, acceptLevel } = await sgi.settings.all()
+  const requests = people.listRequests()
+  if (!autoAccept) {
+    const waiting = requests.map(person => person.steamId)
+    if (waiting.length !== leftWaiting.size || waiting.some(steamId => !leftWaiting.has(steamId))) {
+      leftWaiting = new Set(waiting)
+      await sgi.storage.set('leftWaiting', waiting)
+    }
+    return []
+  }
+  const accepted = []
+  for (const { steamId, name } of requests) {
+    if (leftWaiting.has(steamId) || decided.has(steamId)) continue
+    try {
+      const lowest = Number(acceptLevel)
+      if (lowest > 0 && (await people.levelOf(steamId)) < lowest) {
+        decided.add(steamId)
+        continue
+      }
+      // Before asking: a full friends list would otherwise be tried again every minute.
+      decided.add(steamId)
+      if ((await people.addFriend(steamId)) === 'added') accepted.push(name)
+    } catch (error) {
+      console.warn(`friend request from ${steamId}: ${error.message}`)
+    }
+  }
+  return accepted
+}
+
 // Who's online, what they're playing, and new friend requests.
 let known = new Set(people.listRequests().map(person => person.steamId))
 setInterval(async () => {
   try {
     await people.loadFriends()
+    const accepted = await acceptRequests()
     const requests = people.listRequests()
     const fresh = requests.filter(person => !known.has(person.steamId))
     known = new Set(requests.map(person => person.steamId))
     if (fresh.length > 0 && (await sgi.settings.get('notify'))) {
       for (const person of fresh) await sgi.notify('New friend request', person.name)
+    }
+    if (accepted.length > 0 && (await sgi.settings.get('notify'))) {
+      for (const name of accepted) await sgi.notify('Friend request accepted', name)
     }
     await showChanges()
   } catch (error) {

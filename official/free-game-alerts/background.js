@@ -1,10 +1,14 @@
-// Looks for games Epic and GOG are giving away, and notifies about each one once. The page (ui/) shows
+// Looks for games that stores are giving away, and notifies about each one once. The page (ui/) shows
 // what this found.
+//
+// Epic and GOG are asked directly. The rest come from GamerPower, a website where people keep a list of
+// giveaways. It wants a link back, which is at the top of the page.
 
 const EPIC =
   'https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions?locale=en-US&country=US&allowCountries=US'
 const GOG =
   'https://catalog.gog.com/v1/catalog?limit=20&price=between:0,0&discounted=eq:true&productType=in:game,pack&countryCode=US&currencyCode=USD&locale=en-US'
+const GAMERPOWER = 'https://www.gamerpower.com/api/giveaways?type=game'
 
 const MINUTE = 60 * 1000
 
@@ -14,7 +18,8 @@ async function getJson(url) {
   return response.json()
 }
 
-// A game: { id, title, store, image, url, start, end }, where start and end are times or null.
+// A game: { id, title, setting, store, image, url, start, end, endsThatDay }, where start and end are times
+// or null, and `setting` is the one that turns its store on. With `endsThatDay` only the day is known.
 async function epicGames() {
   const { data } = await getJson(EPIC)
   const games = []
@@ -30,6 +35,7 @@ async function epicGames() {
     games.push({
       id: `epic:${game.id}`,
       title: game.title,
+      setting: 'epic',
       store: 'Epic Games Store',
       image: (image.find(Boolean) ?? game.keyImages[0])?.url ?? null,
       url: epicPage(game),
@@ -56,6 +62,7 @@ async function gogGames() {
   return products.map(game => ({
     id: `gog:${game.id}`,
     title: game.title,
+    setting: 'gog',
     store: 'GOG',
     image: game.coverHorizontal ?? null,
     url: game.storeLink ?? 'https://www.gog.com',
@@ -64,7 +71,57 @@ async function gogGames() {
   }))
 }
 
-const stores = { epic: epicGames, gog: gogGames }
+// Titles there look like "Labyrinthine Dreams (Itch.io) Giveaway".
+const GIVEAWAY = /^(.*?)\s*(?:\(([^()]*)\))?\s*(?:PC\s+)?Giveaway$/i
+
+async function gamerPowerGames() {
+  const response = await sgi.fetch(GAMERPOWER)
+  // Its answer when there's nothing at all.
+  if (response.status === 201) return []
+  if (!response.ok) throw new Error(`www.gamerpower.com answered ${response.status}`)
+  const games = []
+  for (const giveaway of await response.json()) {
+    const [, title, named] = GIVEAWAY.exec(giveaway.title) ?? [null, giveaway.title]
+    const store = storeOf(giveaway.platforms.split(', '), named)
+    // Keys run out, and often need points or a newsletter first.
+    if (!store || giveaway.status !== 'Active' || /\bkey\b/i.test(giveaway.title)) continue
+    const end = Date.parse(`${giveaway.end_date.replace(' ', 'T')}Z`) // "N/A" if it isn't known
+    games.push({
+      id: `gamerpower:${giveaway.id}`,
+      title,
+      ...store,
+      image: giveaway.image,
+      url: giveaway.open_giveaway_url,
+      start: null,
+      end: Number.isNaN(end) ? null : end,
+      endsThatDay: true,
+    })
+  }
+  return games
+}
+
+function storeOf(platforms, named) {
+  // SGI itself has Steam's.
+  if (platforms.includes('Steam')) return null
+  if (!platforms.includes('PC')) {
+    const isMobile = platforms.includes('Epic Games Store')
+    return isMobile ? { setting: 'mobile', store: 'Epic Games Store (mobile)' } : null
+  }
+  if (platforms.includes('Epic Games Store')) return { setting: 'epic', store: 'Epic Games Store' }
+  if (platforms.includes('GOG')) return { setting: 'gog', store: 'GOG' }
+  if (platforms.includes('Itch.io')) return { setting: 'itch', store: 'itch.io' }
+  if (/indiegala/i.test(named)) return { setting: 'indiegala', store: 'IndieGala' }
+  return { setting: 'other', store: named || 'Other stores' }
+}
+
+const sources = {
+  Epic: { find: epicGames, settings: ['epic'] },
+  GOG: { find: gogGames, settings: ['gog'] },
+  GamerPower: { find: gamerPowerGames, settings: ['epic', 'gog', 'itch', 'indiegala', 'mobile', 'other'] },
+}
+
+// The same game on the same store, whoever listed it.
+const nameOf = game => `${game.setting}:${game.title.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')}`
 
 let games = []
 let failed = []
@@ -86,6 +143,17 @@ const overview = async () => {
   }
 }
 
+// More than this many at once are one notification.
+const SEPARATELY = 3
+
+async function tellAbout(fresh) {
+  if (fresh.length > SEPARATELY) {
+    const names = fresh.slice(0, SEPARATELY).map(game => game.title)
+    return sgi.notify(`${fresh.length} new free games`, `${names.join(', ')} and ${fresh.length - SEPARATELY} more`)
+  }
+  for (const game of fresh) await sgi.notify(`${game.title} is free on ${game.store}`)
+}
+
 // Everyone who asks while one is running shares it.
 function check() {
   checking ??= runCheck().finally(() => (checking = null))
@@ -96,20 +164,25 @@ async function runCheck() {
   clearTimeout(nextCheck)
   const settings = await sgi.settings.all()
 
-  const found = []
+  const found = new Map()
   failed = []
-  for (const [name, findGames] of Object.entries(stores)) {
-    if (!settings[name]) continue
-    // One store being down mustn't hide the other's games.
+  for (const [name, source] of Object.entries(sources)) {
+    if (!source.settings.some(setting => settings[setting] !== 'off')) continue
+    let list
+    // One being down mustn't hide the others' games.
     try {
-      found.push(...(await findGames()))
+      list = (await source.find()).map(game => ({ ...game, from: name }))
     } catch (error) {
       failed.push(name)
-      found.push(...games.filter(game => game.id.startsWith(`${name}:`)))
+      list = games.filter(game => game.from === name)
       console.warn(`${name}: ${error.message}`)
     }
+    // The stores themselves come first, as they know the exact times.
+    for (const game of list) {
+      if (settings[game.setting] !== 'off' && !found.has(nameOf(game))) found.set(nameOf(game), game)
+    }
   }
-  games = found
+  games = [...found.values()]
   checkedAt = Date.now()
 
   // Sooner if a game is about to become free, so you hear about it when it does.
@@ -118,20 +191,20 @@ async function runCheck() {
 
   const seen = await sgi.storage.get('seen', [])
   const free = games.filter(game => hasStarted(game) && !hasEnded(game))
-  const fresh = free.filter(game => !seen.includes(game.id))
-  for (const game of fresh) {
-    await sgi.notify(`${game.title} is free on ${game.store}`)
-    console.log(`new free game: ${game.title} (${game.store})`)
-  }
+  const fresh = free.filter(game => !seen.includes(game.id) && !seen.includes(nameOf(game)))
   if (fresh.length > 0) {
-    await sgi.storage.set('seen', [...seen, ...fresh.map(game => game.id)].slice(-200))
+    console.log(`new free games: ${fresh.map(game => `${game.title} (${game.store})`).join(', ')}`)
+    await sgi.storage.set('seen', [...seen, ...fresh.flatMap(game => [game.id, nameOf(game)])].slice(-1000))
   }
+  await tellAbout(fresh.filter(game => settings[game.setting] === 'notify'))
   await sgi.ui.setStatus(
     failed.length > 0
       ? `Couldn't check ${failed.join(' or ')}, trying again later`
-      : free.length > 0
-        ? `Free now: ${free.map(game => game.title).join(', ')}`
-        : 'No free games right now',
+      : free.length > SEPARATELY
+        ? `${free.length} free games right now`
+        : free.length > 0
+          ? `Free now: ${free.map(game => game.title).join(', ')}`
+          : 'No free games right now',
   )
   await sgi.ui.send('games', await overview())
 }

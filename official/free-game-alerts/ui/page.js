@@ -1,5 +1,7 @@
 // Shows the games background.js found. Titles come from the stores, so they're only ever set as text.
 
+import { storeIcon } from './stores.js'
+
 await sgi.ready
 const page = document.getElementById('page')
 
@@ -19,6 +21,9 @@ function relative(time) {
   const [length, unit] = Math.abs(minutes) < 60 ? [1, 'minute'] : Math.abs(minutes) < 48 * 60 ? [60, 'hour'] : [1440, 'day']
   return RELATIVE.format(Math.round(minutes / length), unit)
 }
+/** "today", "in 3 days" */
+const inDays = time =>
+  RELATIVE.format(Math.round((new Date(time).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000), 'day')
 // A weekday is enough for the coming week.
 const dateOf = time => {
   const day = time - Date.now() < 6 * 86400000 ? { weekday: 'long' } : { day: 'numeric', month: 'long' }
@@ -33,7 +38,10 @@ function card(game, isFree) {
     picture.append(image)
   }
   const when = isFree
-    ? game.end && make('span.left', { title: dateOf(game.end) }, `Ends ${relative(game.end)}`)
+    ? game.end &&
+      (game.endsThatDay
+        ? make('span.left', {}, `Ends ${inDays(game.end)}`)
+        : make('span.left', { title: dateOf(game.end) }, `Ends ${relative(game.end)}`))
     : make('span', {}, `Free from ${dateOf(game.start)}`)
 
   const claimed = make('button.sgi-button.icon.tick', {
@@ -47,7 +55,9 @@ function card(game, isFree) {
   const open = make(
     `button.sgi-button${isFree && !game.claimed ? '.primary' : ''}`,
     { type: 'button', onclick: () => sgi.openLink(game.url) },
-    isFree && !game.claimed ? `Claim on ${game.store.split(' ')[0]}` : 'Open store page',
+    isFree && !game.claimed
+      ? `Claim on ${game.store === 'Other stores' ? 'the store' : game.store.split(' ')[0]}`
+      : 'Open store page',
   )
   return make(
     `article${isFree && game.claimed ? '.claimed' : ''}`,
@@ -57,11 +67,18 @@ function card(game, isFree) {
       'div.details',
       {},
       make('b', { title: game.title }, game.title),
-      make('div.facts', {}, make('span', {}, game.store), when),
+      make('div.facts', {}, make('span.store', {}, storeIcon(game.store), game.store), when),
       make('div.buttons', {}, open, isFree && claimed),
     ),
   )
 }
+
+// The big stores first, then by name.
+const FIRST = ['Epic Games Store', 'GOG']
+const rank = store => (FIRST.includes(store) ? FIRST.indexOf(store) : FIRST.length)
+const compareStores = (a, b) => rank(a) - rank(b) || a.localeCompare(b)
+
+let picked = null // The store to show, or null for all of them.
 
 const section = (title, games, isFree) =>
   games.length > 0 && [make('h2.sgi-title', {}, title), make('div.games', {}, ...games.map(game => card(game, isFree)))]
@@ -74,20 +91,57 @@ function draw({ now, later, failed, checkedAt }) {
     void sgi.background.call('check')
   }
   // Claimed ones last, so what's left to do comes first.
-  now.sort((a, b) => a.claimed - b.claimed)
-  page.replaceChildren(
+  now.sort((a, b) => a.claimed - b.claimed || compareStores(a.store, b.store))
+  const stores = [...new Set(now.map(game => game.store))].sort(compareStores)
+  // The last game of the picked store may be gone by now.
+  if (!stores.includes(picked)) picked = null
+  const isPicked = game => picked === null || game.store === picked
+  const filter = (store, count) =>
     make(
-      'header',
-      {},
-      make('h2.sgi-title', {}, 'Free now'),
-      checkedAt && make('span.sgi-muted', {}, `Checked ${Date.now() - checkedAt < 60000 ? 'just now' : relative(checkedAt)}`),
-      checkNow,
-    ),
-    ...(failed ? [make('p.sgi-notice.warning', {}, 'One of the stores didn\u2019t answer, so something may be missing.')] : []),
-    now.length > 0
-      ? make('div.games', {}, ...now.map(game => card(game, true)))
-      : make('p.sgi-empty', {}, 'Nothing is free right now. You\u2019ll get a notification when something is.'),
-    ...(section('Coming up', later, false) || []),
+      'button.filter',
+      {
+        type: 'button',
+        ariaPressed: String(store === picked),
+        onclick: () => {
+          picked = store
+          draw({ now, later, failed, checkedAt })
+          // Drawn anew, so the keyboard would start at the top again.
+          page.querySelector('.filter[aria-pressed="true"]').focus()
+        },
+      },
+      store && storeIcon(store),
+      store ?? 'All',
+      make('span', {}, String(count)),
+    )
+  page.replaceChildren(
+    ...[
+      make(
+        'header',
+        {},
+        make('h2.sgi-title', {}, 'Free now'),
+        checkedAt &&
+          make(
+            'span.sgi-muted',
+            {},
+            `Checked ${Date.now() - checkedAt < 60000 ? 'just now' : relative(checkedAt)} with `,
+            // Its terms want a link for using its list.
+            make('button.link', { type: 'button', onclick: () => sgi.openLink('https://www.gamerpower.com') }, 'GamerPower'),
+          ),
+        checkNow,
+      ),
+      ...(failed ? [make('p.sgi-notice.warning', {}, 'Not every store answered, so something may be missing.')] : []),
+      stores.length > 1 &&
+        make(
+          'div.filters',
+          {},
+          filter(null, now.length),
+          ...stores.map(store => filter(store, now.filter(game => game.store === store).length)),
+        ),
+      now.length > 0
+        ? make('div.games', {}, ...now.filter(isPicked).map(game => card(game, true)))
+        : make('p.sgi-empty', {}, 'Nothing is free right now. You\u2019ll get a notification when something is.'),
+      ...(section('Coming up', later.filter(isPicked), false) || []),
+    ].filter(Boolean),
   )
 }
 

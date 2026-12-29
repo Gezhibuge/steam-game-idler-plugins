@@ -10,7 +10,7 @@ import { fetchSource, HERE, readEntry, sourceLink } from './lib/entry.mjs'
 import { readList, writeList } from './lib/list.mjs'
 import { compareVersions, findProblems } from './lib/manifest.mjs'
 import { publicKeyOf, sign, verify } from './lib/minisign.mjs'
-import { changesFor, readFolder } from './lib/pack.mjs'
+import { changesFor, olderChanges, readFolder } from './lib/pack.mjs'
 import { readZip, writeZip } from './lib/zip.mjs'
 
 const [, , builds, previous, output] = process.argv
@@ -25,6 +25,17 @@ fs.mkdirSync(releasesTo, { recursive: true })
 // One that was removed from this repository leaves the list. Copies already installed keep working;
 // stopping those is what revoking is for.
 list = list.filter(({ id }) => fs.existsSync(`plugins/${path.basename(id)}.json`))
+
+// Without a changelog, what the list said about the version before is kept.
+function olderIn(folder, { version, source }, old) {
+  const found = olderChanges(version, folder)
+  if (found) {
+    const { older, file } = found
+    return { older, changelog: file && `${source.replace('/tree/', '/blob/')}/${file}` }
+  }
+  const before = old?.changes ? [{ version: old.version, changes: old.changes }] : []
+  return { older: [...before, ...(old?.older ?? [])].slice(0, 5), changelog: null }
+}
 
 for (const id of fs.existsSync(builds) ? fs.readdirSync(builds) : []) {
   const entry = readEntry(id)
@@ -85,6 +96,7 @@ for (const id of fs.existsSync(builds) ? fs.readdirSync(builds) : []) {
     author: manifest.author,
     description: manifest.description,
     changes: manifest.changes ?? changesFor(entry.version, top),
+    ...olderIn(top, { version: entry.version, source: sourceLink(entry, commit) }, old),
     version: entry.version,
     minAppVersion: manifest.minAppVersion ?? null,
     pro: manifest.pro ?? null,
@@ -115,5 +127,12 @@ for (const id of fs.existsSync(builds) ? fs.readdirSync(builds) : []) {
   )
   console.log(`signed ${tag}`)
 }
+
+// Ours are in this repository, so correcting their changelog doesn't take a new version.
+list = list.map(plugin =>
+  plugin.official
+    ? { ...plugin, ...olderIn(`official/${plugin.id}`, plugin, { older: plugin.older }) }
+    : plugin,
+)
 
 writeList(path.join(output, 'list'), list, key)

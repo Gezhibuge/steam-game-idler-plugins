@@ -40,7 +40,7 @@ Your code stays in your own public repository, and you only submit a link to it 
 | Plugin | What it does |
 |---|---|
 | **[Discord&nbsp;Remote](./official/discord-remote)** | Get notified in Discord about card drops, achievements, free games and more, and control SGI from your own server |
-| **[Free&nbsp;Game&nbsp;Alerts](./official/free-game-alerts)** | See what Epic and GOG are giving away, and get a notification for each new game |
+| **[Free&nbsp;Game&nbsp;Alerts](./official/free-game-alerts)** | See what Epic, GOG, itch.io and other stores are giving away, and get a notification for new games |
 | **[Steam&nbsp;Chat](./official/steam-chat)** | Chat with Steam friends and groups, and reply automatically while you idle |
 | **[Trade&nbsp;Manager](./official/trade-manager)** | Send and answer trade offers, spot bad ones, and swap spare trading cards |
 

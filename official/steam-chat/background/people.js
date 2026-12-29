@@ -103,6 +103,13 @@ export async function block(steamId) {
   requests = requests.filter(id => id !== steamId)
 }
 
+/** Someone's Steam level, which is 0 if their profile is private. */
+export async function levelOf(steamId) {
+  const response = await sgi.fetch(`https://steamcommunity.com/miniprofile/${toAccountId(steamId)}/json`)
+  if (!response.ok) throw new Error(`Steam answered ${response.status}`)
+  return (await response.json()).level ?? 0
+}
+
 /** Sends a request, or accepts the one they sent. */
 export async function addFriend(steamId) {
   if (steamId === me) throw new Error('That\u2019s you.')

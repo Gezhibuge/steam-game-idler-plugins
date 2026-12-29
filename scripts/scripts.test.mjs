@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 import { commentFor } from './lib/comment.mjs'
-import { changesFor } from './lib/pack.mjs'
+import { changesFor, olderChanges } from './lib/pack.mjs'
 import { HERE, parseEntry } from './lib/entry.mjs'
 import { compareVersions, findProblems, isSafePath, riskOf } from './lib/manifest.mjs'
 import { makeKeyPair, publicKeyOf, sign, verify } from './lib/minisign.mjs'
@@ -126,6 +126,27 @@ test('the changelog gives only the part about one version', () => {
   assert.equal(changesFor('1.1.0', folder), '- B')
   assert.equal(changesFor('1.0.0', folder), 'First')
   assert.equal(changesFor('2.0.0', folder), null)
+  assert.deepEqual(olderChanges('1.10.0', folder), {
+    older: [
+      { version: '1.1.0', changes: '- B' },
+      { version: '1.0.0', changes: 'First' },
+    ],
+    file: null,
+  })
+  assert.deepEqual(olderChanges('1.0.0', folder), { older: [], file: null })
+  const many = Array.from({ length: 9 }, (_, i) => `## 1.${i}.0\n- ${i}\n`).join('\n')
+  fs.writeFileSync(path.join(folder, 'CHANGELOG.md'), many)
+  const { older, file } = olderChanges('1.8.0', folder)
+  assert.deepEqual(
+    older.map(({ version }) => version),
+    ['1.7.0', '1.6.0', '1.5.0', '1.4.0', '1.3.0'],
+  )
+  assert.equal(file, 'CHANGELOG.md')
+  fs.writeFileSync(path.join(folder, 'CHANGELOG.md'), `## 1.0.0\n${'long '.repeat(500)}`)
+  assert.equal(olderChanges('1.1.0', folder).older[0].changes.length, 1003)
+  assert.equal(olderChanges('1.1.0', folder).file, 'CHANGELOG.md')
+  fs.rmSync(path.join(folder, 'CHANGELOG.md'))
+  assert.equal(olderChanges('1.1.0', folder), null)
   fs.rmSync(folder, { recursive: true })
 })
 

@@ -1,7 +1,7 @@
 {
   "id": "steam-chat",
   "name": "Steam Chat",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "author": "Steam Game Idler",
   "description": "Chat with Steam friends and groups, and reply automatically while you idle.",
   "icon": { "image": "icon.svg" },
@@ -19,6 +19,16 @@
       ]
     },
     { "key": "notify", "title": "Message notifications", "description": "Shows a notification for each new message from a friend.", "type": "switch", "default": true },
+    { "key": "autoAccept", "title": "Accept friend requests", "description": "Accepts new friend requests for you. Ones you already had stay as they are.", "type": "switch", "default": false },
+    {
+      "key": "acceptLevel", "title": "Who to accept", "description": "Scammers mostly use new accounts, which have a low Steam level. Private profiles count as level 0.", "type": "select", "default": "10",
+      "options": [
+        { "value": "0", "label": "Anyone" },
+        { "value": "5", "label": "Steam level 5 and up" },
+        { "value": "10", "label": "Steam level 10 and up" },
+        { "value": "20", "label": "Steam level 20 and up" }
+      ]
+    },
     {
       "key": "groupNotify", "title": "Group chat notifications", "description": "When to tell you about messages in a group.", "type": "select", "default": "mentions",
       "options": [

@@ -1,16 +1,62 @@
 {
   "id": "free-game-alerts",
   "name": "Free Game Alerts",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "author": "Steam Game Idler",
-  "description": "See what Epic and GOG are giving away, and get a notification for each new game.",
+  "description": "See what Epic, GOG, itch.io and other stores are giving away, and get a notification for new games.",
   "scope": "app",
   "icon": { "image": "icon.svg" },
   "background": "background.js",
   "pages": [{ "id": "games", "title": "Free games", "file": "ui/index.html" }],
   "settings": [
-    { "key": "epic", "title": "Epic Games Store", "description": "Get told about new free games on Epic.", "type": "switch", "default": true },
-    { "key": "gog", "title": "GOG", "description": "Get told about new free games on GOG.", "type": "switch", "default": true },
+    {
+      "key": "epic", "title": "Epic Games Store", "description": "Their weekly free games, and more from smaller developers.", "type": "select", "default": "notify",
+      "options": [
+        { "value": "notify", "label": "Show and notify" },
+        { "value": "show", "label": "Only show" },
+        { "value": "off", "label": "Off" }
+      ]
+    },
+    {
+      "key": "gog", "title": "GOG", "description": "A free game every now and then, yours to keep.", "type": "select", "default": "notify",
+      "options": [
+        { "value": "notify", "label": "Show and notify" },
+        { "value": "show", "label": "Only show" },
+        { "value": "off", "label": "Off" }
+      ]
+    },
+    {
+      "key": "itch", "title": "itch.io", "description": "Many small games, often several a day.", "type": "select", "default": "show",
+      "options": [
+        { "value": "notify", "label": "Show and notify" },
+        { "value": "show", "label": "Only show" },
+        { "value": "off", "label": "Off" }
+      ]
+    },
+    {
+      "key": "indiegala", "title": "IndieGala", "description": "Older games to keep in your IndieGala library.", "type": "select", "default": "show",
+      "options": [
+        { "value": "notify", "label": "Show and notify" },
+        { "value": "show", "label": "Only show" },
+        { "value": "off", "label": "Off" }
+      ]
+    },
+    {
+      "key": "mobile", "title": "Epic on mobile", "description": "Free games for Android and iOS.", "type": "select", "default": "show",
+      "options": [
+        { "value": "notify", "label": "Show and notify" },
+        { "value": "show", "label": "Only show" },
+        { "value": "off", "label": "Off" }
+      ]
+    },
+    {
+      "key": "other", "title": "Other PC stores", "description": "Such as Amazon, Ubisoft and Stove, whenever they give something away.", "type": "select", "default": "show",
+      "options": [
+        { "value": "notify", "label": "Show and notify" },
+        { "value": "show", "label": "Only show" },
+        { "value": "off", "label": "Off" }
+      ]
+    },
     {
       "key": "hours", "title": "Check for new games", "description": "How often to look.", "type": "select", "default": "1",
       "options": [
@@ -27,6 +73,7 @@
     "net:store.epicgames.com",
     "net:catalog.gog.com",
     "net:images.gog-statics.com",
-    "net:www.gog.com"
+    "net:www.gog.com",
+    "net:www.gamerpower.com"
   ]
 }
