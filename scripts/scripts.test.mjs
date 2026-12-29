@@ -201,7 +201,15 @@ const FIRST = {
 }
 
 test('everything added to the types is listed with its version', () => {
-  const types = namesIn(fs.readFileSync('starters/javascript/sgi.d.ts', 'utf8'))
+  const text = fs.readFileSync('starters/javascript/sgi.d.ts', 'utf8')
+  // The docs show the version from the types, so both have to say the same.
+  assert.deepEqual(
+    [...new Set([...text.matchAll(/@since ([\d.]+)/g)].map(([, version]) => version))].sort(
+      compareVersions,
+    ),
+    Object.keys(ADDED).sort(compareVersions),
+  )
+  const types = namesIn(text)
   for (const kind of ['calls', 'events']) {
     const listed = [...FIRST[kind], ...Object.values(ADDED).flatMap(added => added[kind] ?? [])]
     assert.deepEqual(types[kind], listed.sort(), 'add it to scripts/lib/added.mjs and the docs')
