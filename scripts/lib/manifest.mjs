@@ -2,6 +2,8 @@
 // app's repo) and has the final say; this is so a developer hears about a problem in their pull
 // request instead of from a user. Keep the two in step.
 
+import { addedLater } from './added.mjs'
+
 const ID = /^(?!-)(?!.*--)[a-z0-9-]{3,40}(?<!-)$/
 const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
 const DEVICE = /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i
@@ -13,6 +15,7 @@ const FIXED = {
   idle: 'normal',
   features: 'normal',
   'features-start': 'risky',
+  'discord-status': 'normal',
   secrets: 'normal',
   'steam-messages': 'risky',
   'steam-game-servers': 'normal',
@@ -44,6 +47,12 @@ export const screenshotsIn = names => names.filter(name => SCREENSHOT.test(name)
 export const isId = value => typeof value === 'string' && ID.test(value)
 export const isVersion = value => typeof value === 'string' && VERSION.test(value)
 
+// Whether something calls itself SGI. "Something for SGI" is fine.
+export const isOurName = name =>
+  /^(the|official)*(sgi|steamgameidler)(app|official)*$/.test(
+    name.toLowerCase().replace(/[^a-z]/g, ''),
+  )
+
 export const compareVersions = (a, b) => {
   const [x, y] = [a, b].map(version => version.split('.').map(Number))
   return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]
@@ -56,7 +65,10 @@ export const isSafePath = path =>
   path.split('/').every(part => /^(?!\.)[A-Za-z0-9._-]+(?<!\.)$/.test(part) && !DEVICE.test(part))
 
 // SGI's own services, which no plugin can reach.
-const isOwnHost = host => /(^|\.)(steamgameidler\.com|apibase\.vercel\.app|leaderboard\.cdn-steamgameidler\.com)$/.test(host)
+const isOwnHost = host =>
+  /(^|\.)(steamgameidler\.com|apibase\.vercel\.app|leaderboard\.cdn-steamgameidler\.com)$/.test(
+    host,
+  )
 
 // 'normal', 'risky' or 'dangerous', or null for one SGI doesn't have.
 export function riskOf(permission) {
@@ -163,6 +175,28 @@ export function findProblems(files, { isOurs = false } = {}) {
   }
   for (const permission of manifest.permissions ?? []) {
     check(riskOf(permission) !== null, `SGI has no "${permission}" permission.`)
+  }
+  check(
+    manifest.discordAppId === undefined || /^\d{17,20}$/.test(manifest.discordAppId),
+    '"discordAppId" must be your Discord application\'s ID, in quotes.',
+  )
+  check(
+    manifest.discordAppId || !(manifest.permissions ?? []).includes('discord-status'),
+    'the "discord-status" permission needs a "discordAppId".',
+  )
+  const worksOn = isVersion(manifest.minAppVersion) ? manifest.minAppVersion : '0.0.0'
+  const tooNew = addedLater(manifest, files).filter(
+    ({ version }) => compareVersions(worksOn, version) < 0,
+  )
+  if (tooNew.length > 0) {
+    const newest = tooNew
+      .map(({ version }) => version)
+      .sort(compareVersions)
+      .at(-1)
+    const list = tooNew.map(({ what, version }) => `${what} (${version})`).join(', ')
+    problems.push(
+      `it uses things older versions of SGI don't have: ${list}. Set "minAppVersion" to "${newest}" or newer.`,
+    )
   }
   for (const [language, text] of Object.entries(manifest.translations ?? {})) {
     if (typeof text !== 'object' || text === null) {

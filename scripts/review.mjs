@@ -8,7 +8,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fetchSource, readEntry, sourceLink } from './lib/entry.mjs'
 import { readList } from './lib/list.mjs'
-import { compareVersions, findProblems, screenshotsIn, riskOf } from './lib/manifest.mjs'
+import { compareVersions, findProblems, isOurName, riskOf, screenshotsIn } from './lib/manifest.mjs'
 import { describe } from './lib/report.mjs'
 import { readZip } from './lib/zip.mjs'
 
@@ -76,6 +76,23 @@ const about = await fetch(
 if (about?.has_issues === false)
   problems.push("issues are turned off in the plugin's repository. Turn them on under Settings.")
 
+// The name people see in a Discord status is the application's, and Discord tells it to anyone. The
+// developer can still change it afterwards, so this only catches what's wrong now.
+const discordApp = manifest.discordAppId
+  ? await fetch(`https://discord.com/api/v10/applications/${manifest.discordAppId}/rpc`)
+      .then(async response => {
+        if (response.status === 404) return { missing: true }
+        return response.ok ? { name: (await response.json()).name } : null
+      })
+      .catch(() => null)
+  : undefined
+if (discordApp?.missing)
+  problems.push(`Discord has no application with the "discordAppId" ${manifest.discordAppId}.`)
+if (discordApp?.name && !entry.inHere && isOurName(discordApp.name))
+  problems.push(
+    `the Discord application is called "${discordApp.name}". Give it your plugin's name, so it doesn't look like it's made by SGI.`,
+  )
+
 // Things worth a look, not proof of anything.
 const LOOK_FOR = [
   [/\beval\s*\(|\bnew\s+Function\b/, 'runs text as code'],
@@ -98,6 +115,12 @@ if (manifest.pro) notes.push(`Only for people with PRO (${manifest.pro})`)
 if (!about)
   notes.push("GitHub didn't say whether the repository's issues are on. Check it yourself")
 if (about?.archived) notes.push('The repository is archived, so nobody can report problems there')
+if (discordApp?.name)
+  notes.push(
+    `Its Discord status is shown as "${discordApp.name}". Make sure neither that nor its text and pictures pass it off as someone else's`,
+  )
+if (discordApp === null)
+  notes.push("Discord didn't say what its application is called. Check it yourself")
 const hosts = new Set()
 if (zip.length > 10 * 1024 * 1024) notes.push('It is larger than 10 MB. Make sure it needs to be')
 if (manifest.permissions?.includes('features-start')) {

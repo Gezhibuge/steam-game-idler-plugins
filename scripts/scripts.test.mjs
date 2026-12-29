@@ -4,6 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 import { pathToFileURL } from 'node:url'
+import { ADDED, addedLater, namesIn } from './lib/added.mjs'
 import { commentFor } from './lib/comment.mjs'
 import { changesFor, olderChanges, readFolder } from './lib/pack.mjs'
 import { HERE, parseEntry } from './lib/entry.mjs'
@@ -15,7 +16,7 @@ import {
   problemsIn,
   textsOf,
 } from './lib/locales.mjs'
-import { compareVersions, findProblems, isSafePath, riskOf } from './lib/manifest.mjs'
+import { compareVersions, findProblems, isOurName, isSafePath, riskOf } from './lib/manifest.mjs'
 import { makeKeyPair, publicKeyOf, sign, verify } from './lib/minisign.mjs'
 import { withPlugins } from './lib/readme.mjs'
 import { describe, plain } from './lib/report.mjs'
@@ -108,6 +109,23 @@ test('permissions are rated the way SGI rates them', () => {
   assert.equal(riskOf('toString'), null)
 })
 
+test('a Discord status needs an application of its own', () => {
+  const problems = change => findProblems(files({ minAppVersion: '6.7.1', ...change })).length
+  const permissions = ['discord-status']
+  const discordAppId = '123456789012345678'
+  assert.equal(problems({ permissions, discordAppId, minAppVersion: undefined }), 1)
+  assert.equal(problems({ permissions, discordAppId, minAppVersion: '6.7.0' }), 1)
+  assert.equal(problems({ permissions, discordAppId, minAppVersion: '6.10.0' }), 0)
+  assert.equal(problems({ permissions, discordAppId: '123456789012345678' }), 0)
+  assert.equal(problems({ permissions }), 1)
+  assert.equal(problems({ permissions, discordAppId: 'my app' }), 1)
+  assert.equal(problems({ permissions, discordAppId: '12345' }), 1)
+  for (const name of ['SGI', 'Steam Game Idler', 'steam-game-idler (Official)'])
+    assert.ok(isOurName(name), name)
+  for (const name of ['Rich Presence for SGI', 'Steam Idle Stats', '统计'])
+    assert.ok(!isOurName(name), name)
+})
+
 test('paths that leave the plugin are refused', () => {
   for (const path of [
     '',
@@ -164,6 +182,47 @@ test('every starter has the same types', () => {
   for (const starter of ['react', 'vue']) {
     assert.equal(fs.readFileSync(`starters/${starter}/src/sgi.d.ts`, 'utf8'), types, starter)
   }
+})
+
+// What `sgi` had when plugins came out, in 6.7.0. Never add to this: see the test below.
+const FIRST = {
+  calls:
+    `account.steamId appVersion background.call clipboard.read clipboard.write connect features.get
+    features.start features.stop fetch files.forget files.list files.pick files.picked files.read
+    files.readText files.remove files.saveAs files.write games.list history.get id idle.add idle.get
+    idle.remove idle.set idle.stop language notify on openLink openPage platform ready secrets.get
+    secrets.remove secrets.set settings.all settings.get settings.set steam.apiKey steam.call
+    steam.decode steam.devices steam.encode steam.fetch steam.listen steam.send steam.sendToGame
+    storage.get storage.keys storage.remove storage.set theme ui.handle ui.send ui.setBadge
+    ui.setRunning ui.setStatus version window.data window.id windows.open`.split(/\s+/),
+  events: `activity features-changed idle-changed idle-stopped language-changed settings-changed
+    steam-connected steam-disconnected steam-game-message steam-message steam-notification stopping
+    theme-changed`.split(/\s+/),
+}
+
+test('everything added to the types is listed with its version', () => {
+  const types = namesIn(fs.readFileSync('starters/javascript/sgi.d.ts', 'utf8'))
+  for (const kind of ['calls', 'events']) {
+    const listed = [...FIRST[kind], ...Object.values(ADDED).flatMap(added => added[kind] ?? [])]
+    assert.deepEqual(types[kind], listed.sort(), 'add it to scripts/lib/added.mjs and the docs')
+  }
+})
+
+test('a plugin needs the version its calls came with', () => {
+  const uses = code =>
+    addedLater({ permissions: [] }, { 'ui/page.js': Buffer.from(code) }).map(({ what }) => what)
+  assert.deepEqual(uses('await sgi.discord.setStatus({})'), ['sgi.discord.setStatus'])
+  assert.deepEqual(uses('sgi.on("discord-connected",f)'), ['the "discord-connected" event'])
+  // One that works without it, one of the plugin's own, and one that was always there.
+  assert.deepEqual(
+    uses('sgi.discord?.setStatus({}); my.discord.setStatus(); sgi.ui.setStatus()'),
+    [],
+  )
+
+  const plugin = { ...files(), 'background.js': Buffer.from('sgi.discord.clearStatus()') }
+  const [problem, ...others] = findProblems(plugin)
+  assert.match(problem, /sgi\.discord\.clearStatus \(6\.7\.1\).*"minAppVersion" to "6\.7\.1"/)
+  assert.deepEqual(others, [])
 })
 
 test('versions compare as numbers', () => assert.ok(compareVersions('1.10.0', '1.9.0') > 0))

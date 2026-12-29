@@ -29,6 +29,8 @@ interface Sgi {
   ): () => void
   /** Steam's connection dropped, or came back after that. What happened in between isn't sent. */
   on(event: 'steam-disconnected' | 'steam-connected', listener: () => void): () => void
+  /** Background only. Discord started or closed. Only sent once there's been a status to show. */
+  on(event: 'discord-connected' | 'discord-disconnected', listener: () => void): () => void
   /** Background only. The user stopped this plugin's games from the Idling page. */
   on(event: 'idle-stopped', listener: () => void): () => void
   /** Background only. */
@@ -159,6 +161,15 @@ interface Sgi {
     remove(folder: SgiFile, path: string): Promise<void>
     /** Asks where to save. False if the user cancelled. */
     saveAs(name: string, data: string | Uint8Array | ArrayBuffer): Promise<boolean>
+  }
+
+  /** SGI 6.7.1 and newer. A status on the user's Discord profile, under your own Discord application.
+   * Needs `discord-status`, and `discordAppId` in the manifest. */
+  discord: {
+    /** Replaces the previous one, and stays until it's cleared or the plugin stops. Resolves with whether
+     * it's showing now. False means Discord isn't running, and SGI shows it once it is. */
+    setStatus(status: SgiDiscordStatus): Promise<boolean>
+    clearStatus(): Promise<void>
   }
 
   /** Needs `clipboard`. */
@@ -313,6 +324,27 @@ interface SgiDevice {
   lastSeen: number
   country: string | null
   city: string | null
+}
+
+interface SgiDiscordStatus {
+  /** 'playing' unless you change it. */
+  type?: 'playing' | 'listening' | 'watching' | 'competing'
+  /** The first line under your application's name. Cut off after 128 characters, like all text here. */
+  details?: string
+  /** The second line. */
+  state?: string
+  /** Shows how long it's been, from a time like `Date.now()`. */
+  startedAt?: number
+  /** Shows how long is left. */
+  endsAt?: number
+  /** `image` is the name of a picture you uploaded to your Discord application, or an https link. */
+  large?: { image: string; text?: string }
+  /** A small round one in the corner of the large one. */
+  small?: { image: string; text?: string }
+  /** Up to 2. Only other people can see and click them. */
+  buttons?: { label: string; url: string }[]
+  /** What to show beside the user's name in lists. Your application's name unless you change it. */
+  shortText?: 'name' | 'details' | 'state'
 }
 
 interface SgiFile {
