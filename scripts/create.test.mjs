@@ -1,6 +1,7 @@
 // The `npm create sgi-plugin` tool (create/), with the starter projects as they are here.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
+import fs from 'node:fs'
 import test from 'node:test'
 import {
   filesFor,
@@ -29,6 +30,13 @@ test('the download has every file, unchanged', () => {
     maxBuffer: 1e8,
   })
   assert.ok(lock.equals(repository['starters/react/package-lock.json']))
+})
+
+// npm only takes what's on the list, so a new file that isn't there breaks the tool for everyone.
+test('every file of the tool is published', () => {
+  const { files } = JSON.parse(fs.readFileSync('create/package.json', 'utf8'))
+  const here = fs.readdirSync('create').filter(name => name.endsWith('.mjs'))
+  assert.deepEqual(files.toSorted(), here.sort())
 })
 
 test('a name becomes an id SGI accepts', () => {

@@ -1,6 +1,6 @@
 {
   "name": "create-sgi-plugin",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Start a plugin for Steam Game Idler",
   "keywords": [
     "steam-game-idler",
@@ -23,7 +23,8 @@
   },
   "files": [
     "index.mjs",
-    "lib.mjs"
+    "lib.mjs",
+    "ui.mjs"
   ],
   "engines": {
     "node": ">=20"
