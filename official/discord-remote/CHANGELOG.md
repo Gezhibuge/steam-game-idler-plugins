@@ -1,3 +1,7 @@
+## 1.2.2
+
+- **New:** now also in Simplified Chinese, thanks to [Gezhibuge](https://github.com/Gezhibuge)
+
 ## 1.2.1
 
 - **New:** can now be translated. [Help with your language](https://github.com/zevnda/steam-game-idler-plugins/blob/main/TRANSLATING.md)
