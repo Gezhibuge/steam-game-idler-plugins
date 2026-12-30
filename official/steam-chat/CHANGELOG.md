@@ -1,3 +1,7 @@
+## 1.1.3
+
+- **New:** now also in Russian, thanks to [Blueberryy](https://github.com/Blueberryy)
+
 ## 1.1.2
 
 - **New:** now also in Simplified Chinese, thanks to [Gezhibuge](https://github.com/Gezhibuge)
