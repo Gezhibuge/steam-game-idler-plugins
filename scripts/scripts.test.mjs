@@ -91,6 +91,9 @@ test('bad manifests are caught', () => {
     { translations: { German: {} } },
     { translations: { de: { pages: { chat: 'x'.repeat(25) } } } },
     { translations: { de: null } },
+    { translations: { de: { name: 'x'.repeat(41) } } },
+    { translations: { 'zh-CN': { name: 'Steam-Game-Idler' } } },
+    { name: 'SGI Official' },
     { pro: 'gamer' },
   ]) {
     assert.notDeepEqual(findProblems(files(change)), [], JSON.stringify(change))
@@ -110,7 +113,7 @@ test('permissions are rated the way SGI rates them', () => {
   assert.equal(riskOf('toString'), null)
 })
 
-test('a Discord status needs an application of its own', () => {
+test("a Discord status can use its own application or the user's", () => {
   const problems = change => findProblems(files({ minAppVersion: '6.7.1', ...change })).length
   const permissions = ['discord-status']
   const discordAppId = '123456789012345678'
@@ -118,12 +121,14 @@ test('a Discord status needs an application of its own', () => {
   assert.equal(problems({ permissions, discordAppId, minAppVersion: '6.7.0' }), 1)
   assert.equal(problems({ permissions, discordAppId, minAppVersion: '6.10.0' }), 0)
   assert.equal(problems({ permissions, discordAppId: '123456789012345678' }), 0)
+  // Without one of its own, users enter theirs, which 6.7.1 can't do.
   assert.equal(problems({ permissions }), 1)
+  assert.equal(problems({ permissions, minAppVersion: '6.7.2' }), 0)
   assert.equal(problems({ permissions, discordAppId: 'my app' }), 1)
   assert.equal(problems({ permissions, discordAppId: '12345' }), 1)
   for (const name of ['SGI', 'Steam Game Idler', 'steam-game-idler (Official)'])
     assert.ok(isOurName(name), name)
-  for (const name of ['Rich Presence for SGI', 'Steam Idle Stats', '统计'])
+  for (const name of ['Rich Presence for SGI', 'Steam Idle Stats', '统计', 'SGI 统计'])
     assert.ok(!isOurName(name), name)
 })
 
@@ -380,6 +385,7 @@ test('texts are collected from the code and the manifest', () => {
   assert.deepEqual(
     [...textsOf(translated({})).keys()],
     [
+      'Steam Chat',
       'Chat with friends.',
       'Chat',
       'Hello {name}',
@@ -396,6 +402,7 @@ test('texts are collected from the code and the manifest', () => {
 test('translations are packed for the plugin and for SGI', async () => {
   const packed = packLocales(
     translated({
+      'Steam Chat': 'Steam-Chat',
       'Chat with friends.': 'Mit Freunden chatten.',
       'Hello {name}': 'Hallo {name}',
       '{count} games': { one: '', other: '' },
@@ -404,11 +411,17 @@ test('translations are packed for the plugin and for SGI', async () => {
   )
   assert.equal(packed['locales/de-DE.json'], undefined)
   const { translations } = JSON.parse(packed['manifest.json'])
-  assert.deepEqual(translations, { 'de-DE': { description: 'Mit Freunden chatten.' } })
+  assert.deepEqual(translations, {
+    'de-DE': { name: 'Steam-Chat', description: 'Mit Freunden chatten.' },
+  })
   assert.deepEqual(findProblems(packed), [])
   const url = `data:text/javascript;base64,${packed['locales/index.js'].toString('base64')}`
   const { LOCALES } = await import(url)
-  assert.deepEqual(Object.keys(LOCALES['de-DE']), ['Chat with friends.', 'Hello {name}'])
+  assert.deepEqual(Object.keys(LOCALES['de-DE']), [
+    'Steam Chat',
+    'Chat with friends.',
+    'Hello {name}',
+  ])
   // Other plugins can have a locales folder that works in some other way.
   const others = { ...translated({}), 'locales/index.js': Buffer.from('export default {}') }
   assert.equal(packLocales(others), others)

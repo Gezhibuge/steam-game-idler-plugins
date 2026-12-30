@@ -23,7 +23,7 @@ export function addedLater(manifest, files) {
     .filter(([name]) => /\.(m?js|html)$/.test(name))
     .map(([, contents]) => contents.toString('utf8'))
   const used = (list, uses) => (list ?? []).filter(item => code.some(text => uses(text, item)))
-  return Object.entries(ADDED).flatMap(([version, { permissions, calls, events }]) =>
+  const added = Object.entries(ADDED).flatMap(([version, { permissions, calls, events }]) =>
     [
       ...(permissions ?? [])
         .filter(permission => manifest.permissions?.includes(permission))
@@ -32,6 +32,10 @@ export function addedLater(manifest, files) {
       ...used(events, usesEvent).map(event => `the "${event}" event`),
     ].map(what => ({ what, version })),
   )
+  // Before that, SGI refused to open a plugin that left it out.
+  if (manifest.permissions?.includes('discord-status') && !manifest.discordAppId)
+    added.push({ what: 'a Discord status without a "discordAppId"', version: '6.7.2' })
+  return added
 }
 
 // The names of every call and event in sgi.d.ts, so a test can tell when one isn't listed anywhere.

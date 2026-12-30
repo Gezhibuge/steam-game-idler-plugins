@@ -32,7 +32,7 @@ You don't have to finish a file. Anything left as `""` stays in English until so
 
 ## Good to Know
 
-- **Everything is in that one file**, also the plugin's description and its settings. The plugin's name stays in English
+- **Everything is in that one file**, also the plugin's name, description and settings. Leave the name `""` if it sounds better in English
 - **Only change what's on the right.** The English on the left is how the plugin finds your translation
 - **Keep anything in `{ }` as it is**, such as `{name}` or `{count}`. It's replaced with a name or a number. You can put it anywhere in the sentence
 - **Keep `**`, `#` and commands** like `/setup`. They're for Discord

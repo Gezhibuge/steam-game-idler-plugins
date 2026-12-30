@@ -116,8 +116,8 @@ for (const id of fs.existsSync(builds) ? fs.readdirSync(builds) : []) {
     // The rest of the translations are only needed once it's installed.
     translations: Object.fromEntries(
       Object.entries(manifest.translations ?? {})
-        .filter(([, text]) => text.description)
-        .map(([language, { description }]) => [language, { description }]),
+        .filter(([, text]) => text.name || text.description)
+        .map(([language, { name, description }]) => [language, { name, description }]),
     ),
     screenshots: screenshots.map(name => `${releases}/${tag}/${name}`),
     added: old?.added ?? now,

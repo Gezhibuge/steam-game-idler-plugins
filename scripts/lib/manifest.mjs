@@ -49,8 +49,16 @@ export const isVersion = value => typeof value === 'string' && VERSION.test(valu
 
 // Whether something calls itself SGI. "Something for SGI" is fine.
 export const isOurName = name =>
+  // With other letters in it, it may as well say "statistics for SGI"
+  !/\p{L}/u.test(name.replace(/[a-z]/gi, '')) &&
   /^(the|official)*(sgi|steamgameidler)(app|official)*$/.test(
     name.toLowerCase().replace(/[^a-z]/g, ''),
+  )
+
+/** What a plugin is called, first in the developer's own language. */
+export const namesOf = ({ name, translations }) =>
+  [name, ...Object.values(translations ?? {}).map(text => text?.name)].filter(
+    text => typeof text === 'string',
   )
 
 export const compareVersions = (a, b) => {
@@ -118,6 +126,11 @@ export function findProblems(files, { isOurs = false } = {}) {
 
   check(isId(manifest.id), '"id" must be 3-40 characters of a-z, 0-9 and single dashes.')
   check(isLabel(manifest.name, 40), '"name" must be 1-40 characters.')
+  // Only the obvious ones. The reviewer gets a list of the names for the rest.
+  check(
+    isOurs || !namesOf(manifest).some(isOurName),
+    'a plugin can\'t be called SGI or Steam Game Idler, also not in "translations".',
+  )
   check(isLabel(manifest.author, 60), '"author" must be 1-60 characters.')
   check(isLabel(manifest.description, 300), '"description" must be 1-300 characters.')
   check(
@@ -180,10 +193,6 @@ export function findProblems(files, { isOurs = false } = {}) {
     manifest.discordAppId === undefined || /^\d{17,20}$/.test(manifest.discordAppId),
     '"discordAppId" must be your Discord application\'s ID, in quotes.',
   )
-  check(
-    manifest.discordAppId || !(manifest.permissions ?? []).includes('discord-status'),
-    'the "discord-status" permission needs a "discordAppId".',
-  )
   const worksOn = isVersion(manifest.minAppVersion) ? manifest.minAppVersion : '0.0.0'
   const tooNew = addedLater(manifest, files).filter(
     ({ version }) => compareVersions(worksOn, version) < 0,
@@ -211,7 +220,8 @@ export function findProblems(files, { isOurs = false } = {}) {
       `translations: "${language}" must be a language code like "de" or "de-DE".`,
     )
     check(
-      fits({ description: text.description }, 300) &&
+      fits({ name: text.name }, 40) &&
+        fits({ description: text.description }, 300) &&
         fits(text.pages, 24) &&
         fits(
           settingsText.map(setting => setting?.title),

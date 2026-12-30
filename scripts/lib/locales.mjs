@@ -49,6 +49,7 @@ const read = literal =>
 /** Every text SGI shows from the manifest: [{ text, most }], where `most` is how long it can be. */
 const manifestTexts = manifest =>
   [
+    { text: manifest.name, most: 40 },
     { text: manifest.description, most: 300 },
     ...(manifest.pages ?? []).map(page => ({ text: page.title, most: 24 })),
     ...(manifest.settings ?? []).flatMap(setting => [
@@ -229,6 +230,7 @@ function manifestIn(manifest, translations) {
   }
   const all = (list, entry) => compact(Object.fromEntries((list ?? []).map(entry)))
   return compact({
+    name: translations[manifest.name],
     description: translations[manifest.description],
     pages: all(manifest.pages, page => [page.id, translations[page.title]]),
     settings: all(manifest.settings, setting => [

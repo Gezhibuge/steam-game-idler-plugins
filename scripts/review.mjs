@@ -116,6 +116,11 @@ if (manifest.pro) notes.push(`Only for people with PRO (${manifest.pro})`)
 if (!about)
   notes.push("GitHub didn't say whether the repository's issues are on. Check it yourself")
 if (about?.archived) notes.push('The repository is archived, so nobody can report problems there')
+const translatedNames = Object.entries(manifest.translations ?? {}).filter(([, text]) => text?.name)
+if (translatedNames.length > 0)
+  notes.push(
+    `In other languages it's called ${translatedNames.map(([language, { name }]) => `"${name}" (${language})`).join(', ')}. Make sure none of them passes it off as someone else's`,
+  )
 if (discordApp?.name)
   notes.push(
     `Its Discord status is shown as "${discordApp.name}". Make sure neither that nor its text and pictures pass it off as someone else's`,
