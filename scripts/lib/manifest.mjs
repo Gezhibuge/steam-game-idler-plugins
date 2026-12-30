@@ -18,7 +18,7 @@ const FIXED = {
   'discord-status': 'normal',
   secrets: 'normal',
   'steam-messages': 'risky',
-  'steam-game-servers': 'normal',
+  'steam-game-servers': 'risky',
   'steam-web-read': 'normal',
   'steam-web': 'risky',
   'steam-guard': 'dangerous',

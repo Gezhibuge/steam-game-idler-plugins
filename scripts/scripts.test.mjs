@@ -105,6 +105,7 @@ test('permissions are rated the way SGI rates them', () => {
   assert.equal(riskOf('steam:Econ:write'), null)
   assert.equal(riskOf('steam:Econ'), 'risky')
   assert.equal(riskOf('steam:*'), 'risky')
+  assert.equal(riskOf('steam-game-servers'), 'risky')
   assert.equal(riskOf('steam-guard'), 'dangerous')
   assert.equal(riskOf('toString'), null)
 })

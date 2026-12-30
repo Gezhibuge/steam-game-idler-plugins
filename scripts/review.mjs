@@ -128,6 +128,20 @@ if (manifest.permissions?.includes('features-start')) {
     "It can start SGI's own features. Only approve it if it does so when the user asks, never by itself",
   )
 }
+// Each is harmless enough by itself, which is all the levels look at.
+const PRIVATE = {
+  clipboard: 'the clipboard, which can hold a password',
+  'steam-web-read': "the user's private Steam pages",
+}
+const seen = Object.keys(PRIVATE).filter(name => manifest.permissions?.includes(name))
+if (seen.length > 0 && manifest.permissions.some(name => name.startsWith('net:')))
+  notes.push(
+    `It can read ${seen.map(name => PRIVATE[name]).join(' and ')}, and send it to a website. Check exactly what it sends`,
+  )
+if (manifest.permissions?.includes('steam-game-servers'))
+  notes.push(
+    "It can talk to games' servers, which includes deleting and crafting items. Check every message it sends",
+  )
 for (const [name, contents] of Object.entries(files)) {
   if (!/\.(m?js|html|css|json)$/.test(name)) continue
   const text = contents.toString('utf8')

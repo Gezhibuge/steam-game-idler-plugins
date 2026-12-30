@@ -16,15 +16,16 @@ You can build anything from a small background tool to a full feature with its o
 
 Get started by reading the **[plugin docs](https://steamgameidler.com/docs/plugins)**, and explore the **[starter](./starters)** projects written in plain JavaScript, React and Vue for you to learn from.
 
-Using an AI agent, such as Claude Code, Codex or Cursor? Give it this:
+**Never coded before?** An AI agent, such as Claude Code, Codex or Cursor, can build one with you. Give it this, or read [how it works](https://steamgameidler.com/docs/plugins/ai-agents) first:
 
 ```text
 Help me build a plugin for Steam Game Idler.
 
 First read https://raw.githubusercontent.com/zevnda/steam-game-idler-plugins/main/AGENTS.md
-and follow it. Ask me about anything that isn't clear before you start.
+and follow it.
 
 My plugin should: [describe what you want it to do]
+Have I coded before: [never / a little / yes]
 ```
 
 # Submitting a Plugin

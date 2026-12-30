@@ -2,7 +2,7 @@
 //
 // { "repo": "https://github.com/someone/their-plugin", "commit": "<40 characters>", "version": "1.2.0" }
 //
-// "path" is for a plugin that isn't at the top of its repository. A plugin kept in this repository
+// "path" is for a plugin that isn't in the root of its repository. A plugin kept in this repository
 // leaves "commit" out: it's built from whatever was merged.
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
