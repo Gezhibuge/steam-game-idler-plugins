@@ -8,12 +8,12 @@ This is only for the plugins themselves. SGI is translated on [Crowdin](https://
 
 Each plugin has a file for every language SGI has:
 
-| Plugin | Files |
-|---|---|
-| Discord Remote | [official/discord-remote/locales](./official/discord-remote/locales) |
+| Plugin           | Files                                                                    |
+| ---------------- | ------------------------------------------------------------------------ |
+| Discord Remote   | [official/discord-remote/locales](./official/discord-remote/locales)     |
 | Free Game Alerts | [official/free-game-alerts/locales](./official/free-game-alerts/locales) |
-| Steam Chat | [official/steam-chat/locales](./official/steam-chat/locales) |
-| Trade Manager | [official/trade-manager/locales](./official/trade-manager/locales) |
+| Steam Chat       | [official/steam-chat/locales](./official/steam-chat/locales)             |
+| Trade Manager    | [official/trade-manager/locales](./official/trade-manager/locales)       |
 
 Chinese is `zh-CN.json`, German is `de-DE.json`, and so on. If your language isn't there, SGI has to support it first, so start on Crowdin.
 
@@ -32,6 +32,7 @@ You don't have to finish a file. Anything left as `""` stays in English until so
 
 ## Good to Know
 
+- **Everything is in that one file**, also the plugin's description and its settings. The plugin's name stays in English
 - **Only change what's on the right.** The English on the left is how the plugin finds your translation
 - **Keep anything in `{ }` as it is**, such as `{name}` or `{count}`. It's replaced with a name or a number. You can put it anywhere in the sentence
 - **Keep `**`, `#` and commands** like `/setup`. They're for Discord
