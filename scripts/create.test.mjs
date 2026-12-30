@@ -6,6 +6,8 @@ import test from 'node:test'
 import {
   filesFor,
   idFrom,
+  isEmpty,
+  nameFrom,
   problemWithName,
   readTarball,
   STARTERS,
@@ -46,6 +48,17 @@ test('a name becomes an id SGI accepts', () => {
     assert.ok(isId(idFrom(name)), name)
   }
   for (const name of ['', 'ab', '挂卡', 'x'.repeat(41), 'a\tbcd']) assert.ok(problemWithName(name))
+})
+
+test('an empty folder can be used, and suggests a name', () => {
+  assert.equal(nameFrom('trade-helper_2'), 'Trade Helper 2')
+  assert.equal(nameFrom('--'), '')
+  assert.ok(isEmpty([]))
+  assert.ok(isEmpty(['.git', 'LICENSE']))
+  assert.ok(!isEmpty(['.git', 'README.md']))
+  // Whatever counts as nothing must never be replaced.
+  for (const path of Object.keys(repository))
+    assert.ok(!isEmpty([path.split('/').slice(2).join('/')]), path)
 })
 
 for (const starter of Object.keys(STARTERS)) {

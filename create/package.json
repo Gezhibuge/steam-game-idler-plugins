@@ -1,6 +1,6 @@
 {
   "name": "create-sgi-plugin",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Start a plugin for Steam Game Idler",
   "keywords": [
     "steam-game-idler",

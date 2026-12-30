@@ -7,7 +7,16 @@
 import { execFileSync, spawn } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
-import { filesFor, idFrom, problemWithName, readTarball, STARTERS, typesFor } from './lib.mjs'
+import {
+  filesFor,
+  idFrom,
+  isEmpty,
+  nameFrom,
+  problemWithName,
+  readTarball,
+  STARTERS,
+  typesFor,
+} from './lib.mjs'
 import * as ui from './ui.mjs'
 
 const REPOSITORY = 'https://codeload.github.com/zevnda/steam-game-idler-plugins/tar.gz/main'
@@ -74,11 +83,23 @@ async function create([givenName, givenStarter, ...rest]) {
   if (!givenName && !isInteractive) throw new Problem(`A plugin needs a name.\n\n${USAGE}`)
 
   ui.intro('Create a plugin for Steam Game Idler')
+  const current = path.basename(process.cwd())
+  // Someone who made a folder for it first would otherwise get another one inside that.
+  const isHere =
+    isInteractive &&
+    !givenName &&
+    isEmpty(fs.readdirSync('.')) &&
+    (await ui.askChoice(`You're in an empty folder, "${current}". Use it for your plugin?`, [
+      { value: true, label: 'Yes' },
+      { value: false, label: 'No', hint: 'Make a new folder inside it' },
+    ]))
+  const suggested = isHere ? nameFrom(current) : ''
   const name =
     givenName ||
     (await ui.askText("What's your plugin called?", {
       hint: 'Such as Trade Helper',
-      check: problemWith,
+      check: isHere ? problemWithName : problemWith,
+      filledIn: problemWithName(suggested) ? '' : suggested,
     }))
   const description =
     isInteractive &&
@@ -113,7 +134,7 @@ async function create([givenName, givenStarter, ...rest]) {
       { value: false, label: 'No', hint: 'Run npm install yourself' },
     ]))
 
-  const folder = path.resolve(idFrom(name))
+  const folder = isHere ? process.cwd() : path.resolve(idFrom(name))
   await ui.during('Getting the starter project', 'Got the starter project', async () =>
     write(folder, filesFor(await download(), starter, { name, author, description })),
   )
@@ -127,7 +148,7 @@ async function create([givenName, givenStarter, ...rest]) {
     ))
 
   const steps = [
-    ...(isBuilt ? [ui.cyan(`cd ${path.basename(folder)}`)] : []),
+    ...(isBuilt && !isHere ? [ui.cyan(`cd ${path.basename(folder)}`)] : []),
     ...(isBuilt && !isInstalled ? [ui.cyan('npm install')] : []),
     ...(isBuilt ? [`${ui.cyan('npm run dev')}, and leave it running`] : []),
     `In a development build of SGI, open ${ui.bold('Plugins > Installed')}`,

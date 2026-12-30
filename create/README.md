@@ -6,7 +6,7 @@ Starts a plugin for [Steam Game Idler](https://steamgameidler.com) (SGI).
 npm create sgi-plugin@latest
 ```
 
-It asks a few short questions, such as its name and what you want to build it with (JavaScript, React or Vue), then makes a folder with a small working plugin. Your editor can suggest everything SGI offers right away.
+It asks a few short questions, such as its name and what you want to build it with (JavaScript, React or Vue), then makes a folder with a small working plugin. In an empty folder, it offers to use that one. Your editor can suggest everything SGI offers right away.
 
 You can also answer up front:
 

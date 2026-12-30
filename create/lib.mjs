@@ -16,6 +16,19 @@ export const idFrom = name =>
     .slice(0, 40)
     .replace(/^-+|-+$/g, '')
 
+/** "my-plugin" -> "My Plugin", to suggest a name for a folder that's already there. */
+export const nameFrom = folder =>
+  folder
+    .split(/[-_\s]+/)
+    .filter(Boolean)
+    .map(word => word[0].toUpperCase() + word.slice(1))
+    .join(' ')
+
+// What can be in a folder before there's anything of somebody's own. No starter has a file like these.
+const UNIMPORTANT = ['.git', '.gitattributes', '.DS_Store', 'Thumbs.db', 'desktop.ini', 'LICENSE']
+/** Whether a folder with these files in it is as good as empty, such as a repository that was just made. */
+export const isEmpty = names => names.every(name => UNIMPORTANT.includes(name))
+
 /** Why SGI wouldn't accept a plugin with this name, or null. */
 export function problemWithName(name) {
   if ([...name].length > 40) return 'Names can be up to 40 characters.'
