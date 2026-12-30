@@ -20,29 +20,33 @@ const linkOf = ({ id, official, source }) => (official ? `./official/${id}` : so
 // GitHub makes the first column as narrow as it can, which would break most names in two.
 const onOneLine = text => text.replaceAll(' ', '&nbsp;')
 
+// The same badge SGI shows. Only for plugins made here, and never from what a developer wrote.
+const BADGE =
+  '<img src="./.github/official.svg" alt="Official" title="Official" width="18" align="top">'
+
 const cells = plugin => {
-  const { name, description, pro } = plugin
+  const { name, author, description, official, pro } = plugin
+  const title = `${onOneLine(plain(name))}${official ? `&nbsp;${BADGE}` : ''}`
   return [
-    `**[${onOneLine(plain(name))}](${linkOf(plugin)})**${pro ? onOneLine(` (PRO ${plain(pro)})`) : ''}`,
+    `**[${title}](${linkOf(plugin)})**${pro ? onOneLine(` (PRO ${plain(pro)})`) : ''}`,
     plain(description.replace(/\.\s*$/, '')),
+    onOneLine(plain(author)),
   ]
+}
+
+// GitHub doesn't count pictures when it decides how wide a column is, so the badge of the longest name
+// would end up under it. Spaces around the heading make room: one is about half as wide as a letter.
+function nameHeading(plugins) {
+  const longest = Math.max(0, ...plugins.filter(p => p.official).map(p => p.name.length))
+  const spaces = '&nbsp;'.repeat(Math.max(0, longest - 1))
+  return `${spaces}Plugin${spaces}`
 }
 
 export function pluginList(plugins) {
   const sorted = [...plugins].sort((a, b) => a.name.localeCompare(b.name, 'en'))
-  const official = sorted.filter(plugin => plugin.official)
-  const community = sorted.filter(plugin => !plugin.official)
-  const columns = ['Plugin', 'What it does']
   return [
-    '### Official',
-    table(columns, official.map(cells)),
-    '### Community',
-    community.length > 0
-      ? table(
-          [...columns, 'Author'],
-          community.map(plugin => [...cells(plugin), plain(plugin.author)]),
-        )
-      : 'Nothing here yet. Yours could be the first, see [Building a Plugin](#building-a-plugin).',
+    `Plugins with ${BADGE} are made by SGI, and the others by the community. Want to add yours? See [Building a Plugin](#building-a-plugin).`,
+    table([nameHeading(sorted), 'What it does', 'Author'], sorted.map(cells)),
   ].join('\n\n')
 }
 

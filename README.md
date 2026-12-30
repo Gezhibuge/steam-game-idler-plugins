@@ -46,18 +46,14 @@ Help make the official plugins available in your language. It takes no coding an
 
 <!-- plugins:start - written by scripts/readme.mjs, so changes here get replaced -->
 
-### Official
+Plugins with <img src="./.github/official.svg" alt="Official" title="Official" width="18" align="top"> are made by SGI, and the others by the community. Want to add yours? See [Building a Plugin](#building-a-plugin).
 
-| Plugin | What it does |
-|---|---|
-| **[Discord&nbsp;Remote](./official/discord-remote)** | Get notified in Discord about card drops, achievements, free games and more, and control SGI from your own server |
-| **[Free&nbsp;Game&nbsp;Alerts](./official/free-game-alerts)** | See what Epic, GOG, itch.io and other stores are giving away, and get a notification for new games |
-| **[Steam&nbsp;Chat](./official/steam-chat)** | Chat with Steam friends and groups, and reply automatically while you idle |
-| **[Trade&nbsp;Manager](./official/trade-manager)** | Send and answer trade offers, spot bad ones, and swap spare trading cards |
-
-### Community
-
-Nothing here yet. Yours could be the first, see [Building a Plugin](#building-a-plugin).
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Plugin&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | What it does | Author |
+|---|---|---|
+| **[Discord&nbsp;Remote&nbsp;<img src="./.github/official.svg" alt="Official" title="Official" width="18" align="top">](./official/discord-remote)** | Get notified in Discord about card drops, achievements, free games and more, and control SGI from your own server | Steam&nbsp;Game&nbsp;Idler |
+| **[Free&nbsp;Game&nbsp;Alerts&nbsp;<img src="./.github/official.svg" alt="Official" title="Official" width="18" align="top">](./official/free-game-alerts)** | See what Epic, GOG, itch.io and other stores are giving away, and get a notification for new games | Steam&nbsp;Game&nbsp;Idler |
+| **[Steam&nbsp;Chat&nbsp;<img src="./.github/official.svg" alt="Official" title="Official" width="18" align="top">](./official/steam-chat)** | Chat with Steam friends and groups, and reply automatically while you idle | Steam&nbsp;Game&nbsp;Idler |
+| **[Trade&nbsp;Manager&nbsp;<img src="./.github/official.svg" alt="Official" title="Official" width="18" align="top">](./official/trade-manager)** | Send and answer trade offers, spot bad ones, and swap spare trading cards | Steam&nbsp;Game&nbsp;Idler |
 
 <!-- plugins:end -->
 

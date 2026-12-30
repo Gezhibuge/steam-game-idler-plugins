@@ -276,19 +276,18 @@ test('the list in the README', () => {
   const first = withPlugins(readme, [mine])
   assert.match(
     first,
-    /^\| \*\*\[Steam&nbsp;Chat\]\(\.\/official\/steam-chat\)\*\* \| Does a thing \|$/m,
+    /^\| \*\*\[Steam&nbsp;Chat&nbsp;<img [^>]+>\]\(\.\/official\/steam-chat\)\*\* \| Does a thing \| Someone \|$/m,
   )
-  assert.match(first, /Nothing here yet/)
   assert.ok(first.startsWith('# Top\n') && first.endsWith('\n\nBottom\n') && !first.includes('old'))
   assert.equal(withPlugins(first, [mine]), first, 'doing it again changes nothing')
 
   const both = withPlugins(readme, [plugin('zeta'), plugin('alpha'), mine])
-  assert.ok(both.indexOf('[alpha]') < both.indexOf('[zeta]'))
+  assert.ok(both.indexOf('[alpha]') < both.indexOf('[Steam'))
+  assert.ok(both.indexOf('[Steam') < both.indexOf('[zeta]'))
   assert.match(
     both,
     /^\| \*\*\[alpha\]\(https:\/\/github\.com\/someone\/alpha\/tree\/abc\)\*\* \| Does a thing \| Someone \|$/m,
   )
-  assert.doesNotMatch(both, /Nothing here yet/)
 
   const windows = withPlugins(readme.replaceAll('\n', '\r\n'), [mine])
   assert.doesNotMatch(windows, /[^\r]\n/)
