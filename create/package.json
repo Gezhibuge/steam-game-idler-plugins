@@ -1,0 +1,31 @@
+{
+  "name": "create-sgi-plugin",
+  "version": "1.0.0",
+  "description": "Start a plugin for Steam Game Idler",
+  "keywords": [
+    "steam-game-idler",
+    "sgi",
+    "steam",
+    "plugin"
+  ],
+  "homepage": "https://steamgameidler.com/docs/plugins",
+  "bugs": "https://github.com/zevnda/steam-game-idler-plugins/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zevnda/steam-game-idler-plugins.git",
+    "directory": "create"
+  },
+  "license": "MIT",
+  "author": "zevnda",
+  "type": "module",
+  "bin": {
+    "create-sgi-plugin": "index.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "lib.mjs"
+  ],
+  "engines": {
+    "node": ">=20"
+  }
+}

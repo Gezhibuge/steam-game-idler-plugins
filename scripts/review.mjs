@@ -45,6 +45,7 @@ for (const [field, text] of [
   ['id', 'my-plugin'],
   ['name', 'My Plugin'],
   ['author', 'Your name'],
+  ['description', "Shows the games you've played the most."],
 ])
   if (manifest[field] === text) problems.push(`the manifest's "${field}" is still "${text}".`)
 if (published && compareVersions(entry.version, published.version) <= 0)
