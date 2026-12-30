@@ -63,12 +63,15 @@ for (const id of fs.existsSync(builds) ? fs.readdirSync(builds) : []) {
   fs.writeFileSync(path.join(folder, `${tag}.sgi`), sgi)
 
   // The approved source is kept too, so it can still be read if the developer's repository goes away.
+  // That's the whole repository, also for a plugin in a subfolder, whose build can use files outside it.
   // Everything but git's own folder: `git archive` would let the repository choose what to leave out.
   const work = fs.mkdtempSync(path.join(fs.realpathSync(process.env.RUNNER_TEMP ?? '.'), 'source-'))
-  const { top, commit } = fetchSource(entry, path.join(work, 'source'))
+  const checkout = path.join(work, 'source')
+  const { top, commit } = fetchSource(entry, checkout)
   if (manifest.source !== sourceLink(entry, commit))
     throw new Error(`${id} was built from something else.`)
-  fs.writeFileSync(path.join(folder, `${tag}-source.zip`), writeZip(readFolder(top, /^\.git$/)))
+  const source = readFolder(entry.inHere ? top : checkout, /^\.git$/)
+  fs.writeFileSync(path.join(folder, `${tag}-source.zip`), writeZip(source))
 
   const screenshots = []
   for (const number of [1, 2, 3, 4, 5]) {
