@@ -38,7 +38,7 @@ Somewhere permanent and easy to find, like `C:\Users\<name>\sgi-plugins`. Not a 
 ```
 sgi-plugins/
   steam-game-idler/           SGI itself
-  steam-game-idler-plugins/   the starter projects and the checker
+  steam-game-idler-plugins/   the checker, and SGI's own plugins to learn from
   my-plugin/                  their plugin
 ```
 
@@ -61,7 +61,7 @@ Check which ones they already have, and only install what's missing. On Windows:
 
 For Linux and macOS, follow https://steamgameidler.com/docs/get-started/build-it-yourself.
 
-### 3. Get SGI and the starter projects
+### 3. Get SGI and the checker
 
 ```bash
 git clone https://github.com/zevnda/steam-game-idler.git
@@ -90,13 +90,13 @@ Write the plugin while it builds, so they don't have to wait twice.
 
 ## Build it
 
-Copy a starter project into its **own folder**, never inside the other two:
+In the folder that holds the other two, create it with its real name:
 
 ```bash
-cp -r steam-game-idler-plugins/starters/javascript my-plugin   # or react, or vue
+npm create -y sgi-plugin@latest "My Plugin" javascript   # or react, or vue
 ```
 
-For React or Vue, run `npm install` in the new folder. Then change `id`, `name`, `author`, `description` and `icon` in `manifest.json` (in `public/` for React and Vue).
+This makes a small working plugin in a **folder of its own**, named after it (`my-plugin`). If it asks something, press Enter to skip it. Then set `author`, `description` and `icon` in `manifest.json` yourself (in `public/` for React and Vue). For React or Vue, also run `npm install` in the new folder.
 
 - **`sgi.d.ts` lists everything a plugin can call.** If it isn't there, it doesn't exist
 - **Keep the work in the background script** and only show things in pages. Pages stop when they're closed

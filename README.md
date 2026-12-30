@@ -14,9 +14,15 @@ Plugins are installed from inside SGI, in **Plugins → Browse**. See the **[plu
 
 You can build anything from a small background tool to a full feature with its own pages.
 
-Get started by reading the **[plugin docs](https://steamgameidler.com/docs/plugins)**, and explore the **[starter](./starters)** projects written in plain JavaScript, React and Vue for you to learn from.
+Start one with a single command, in plain JavaScript, React or Vue:
 
-**Never coded before?** An AI agent, such as Claude Code, Codex or Cursor, can build one with you. Give it this, or read [how it works](https://steamgameidler.com/docs/plugins/ai-agents) first:
+```bash
+npm create sgi-plugin@latest
+```
+
+The **[quick start](https://steamgameidler.com/docs/plugins/quick-start)** shows how to load it in SGI and change it, and the **[plugin docs](https://steamgameidler.com/docs/plugins)** explain everything it can do.
+
+**Want an AI agent to build it for you?** Claude Code, Codex, Cursor and others can, even if you don't know how to code. Give it this, or read [how it works](https://steamgameidler.com/docs/plugins/ai-agents) first:
 
 ```text
 Help me build a plugin for Steam Game Idler.
