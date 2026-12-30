@@ -276,7 +276,7 @@ test('the list in the README', () => {
   const first = withPlugins(readme, [mine])
   assert.match(
     first,
-    /^\| \*\*\[Steam&nbsp;Chat&nbsp;<img [^>]+>\]\(\.\/official\/steam-chat\)\*\* \| Does a thing \| Someone \|$/m,
+    /^\| \*\*\[Steam&nbsp;Chat<img [^>]+>\]\(\.\/official\/steam-chat\)\*\* \| Does a thing \| Someone \|$/m,
   )
   assert.ok(first.startsWith('# Top\n') && first.endsWith('\n\nBottom\n') && !first.includes('old'))
   assert.equal(withPlugins(first, [mine]), first, 'doing it again changes nothing')

@@ -22,11 +22,11 @@ const onOneLine = text => text.replaceAll(' ', '&nbsp;')
 
 // The same badge SGI shows. Only for plugins made here, and never from what a developer wrote.
 const BADGE =
-  '<img src="./.github/official.svg" alt="Official" title="Official" width="18" align="top">'
+  '<img src="./.github/official.svg" alt="Official" title="Official" width="22" align="absmiddle">'
 
 const cells = plugin => {
   const { name, author, description, official, pro } = plugin
-  const title = `${onOneLine(plain(name))}${official ? `&nbsp;${BADGE}` : ''}`
+  const title = `${onOneLine(plain(name))}${official ? BADGE : ''}`
   return [
     `**[${title}](${linkOf(plugin)})**${pro ? onOneLine(` (PRO ${plain(pro)})`) : ''}`,
     plain(description.replace(/\.\s*$/, '')),
@@ -45,7 +45,7 @@ function nameHeading(plugins) {
 export function pluginList(plugins) {
   const sorted = [...plugins].sort((a, b) => a.name.localeCompare(b.name, 'en'))
   return [
-    `Plugins with ${BADGE} are made by SGI, and the others by the community. Want to add yours? See [Building a Plugin](#building-a-plugin).`,
+    `Plugins with${BADGE} are made by SGI, and all others by the community`,
     table([nameHeading(sorted), 'What it does', 'Author'], sorted.map(cells)),
   ].join('\n\n')
 }

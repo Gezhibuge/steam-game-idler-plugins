@@ -1,70 +1,74 @@
 <div align="center">
+<img src="https://raw.githubusercontent.com/zevnda/steam-game-idler/main/src-tauri/icons/icon.png" width="80" alt="app logo">
+
 <h1>Steam Game Idler Plugins</h1>
 
-Community made plugins for **[Steam Game Idler](https://github.com/zevnda/steam-game-idler)** (SGI). Browse plugins that add new features to the app, or learn how to build your own, from simple tweaks to complex tools.
+Build plugins that add completely new features to **[Steam Game Idler](https://github.com/zevnda/steam-game-idler)** (SGI), and share them with everyone who uses it.
 
+[![npm][npm]](https://www.npmjs.com/package/create-sgi-plugin)
+[![License][license]](./LICENSE)
 [![Discord][discord]](https://discord.com/invite/5kY2ZbVnZ8)
+
+**[Build your own](#build-your-own)** · **[Install a plugin](#install-a-plugin)** · **[Plugins](#plugins)**
 </div>
 
-# Installing a Plugin
+# Build Your Own
 
-Plugins are installed from inside SGI, in **Plugins → Browse**. See the **[plugins guide](https://steamgameidler.com/docs/features/plugins)** for the full steps, and how to update, turn off or remove them.
-
-# Building a Plugin
-
-You can build anything from a small background tool to a full feature with its own pages.
-
-Start one with a single command, in plain JavaScript, React or Vue:
+Get started with one command:
 
 ```bash
 npm create sgi-plugin@latest
 ```
 
-The **[quick start](https://steamgameidler.com/docs/plugins/quick-start)** shows how to load it in SGI and change it, and the **[plugin docs](https://steamgameidler.com/docs/plugins)** explain everything it can do.
+* Follow the **[quick start](https://steamgameidler.com/docs/plugins/quick-start)** to load your plugin in SGI and change it
+* Read the **[plugin docs](https://steamgameidler.com/docs/plugins)** to see everything a plugin can do
+* Learn from the code of the **[official plugins](./official)** and **[starter projects](./starters)**
+* Let an **[AI agent](https://steamgameidler.com/docs/plugins/ai-agents)** build it for you, even if you can't code
+* **[Submit your plugin](https://steamgameidler.com/docs/plugins/submitting)** so everyone can install it from SGI
 
-**Want an AI agent to build it for you?** Claude Code, Codex, Cursor and others can, even if you don't know how to code. Give it this, or read [how it works](https://steamgameidler.com/docs/plugins/ai-agents) first:
+# Install a Plugin
 
-```text
-Help me build a plugin for Steam Game Idler.
+You install plugins from inside SGI, so there's nothing to download from here
 
-First read https://raw.githubusercontent.com/zevnda/steam-game-idler-plugins/main/AGENTS.md
-and follow it.
+1. Click **Plugins** in the sidebar and open the **Browse** tab
+2. Click **View** on a plugin to see its details
+3. Click **Install** and review its permissions
+4. Click **Allow and install** if you're happy with them
 
-My plugin should: [describe what you want it to do]
-Have I coded before: [never / a little / yes]
-```
-
-# Submitting a Plugin
-
-Your code stays in your own public repository, and you only submit a link to it here. See the **[submission guide](https://steamgameidler.com/docs/plugins/submitting)** for the full steps, the rules and how reviews work.
-
-# Translating a Plugin
-
-Help make the official plugins available in your language. It takes no coding and nothing to install. See the **[translation guide](./TRANSLATING.md)**.
+Plugins need **[Steam Sign-in](https://steamgameidler.com/docs/get-started/how-to-sign-in#steam-sign-in)**, and the **[plugins guide](https://steamgameidler.com/docs/features/plugins)** covers how to update and remove them
 
 # Plugins
 
 <!-- plugins:start - written by scripts/readme.mjs, so changes here get replaced -->
 
-Plugins with <img src="./.github/official.svg" alt="Official" title="Official" width="18" align="top"> are made by SGI, and the others by the community. Want to add yours? See [Building a Plugin](#building-a-plugin).
+Plugins with<img src="./.github/official.svg" alt="Official" title="Official" width="22" align="absmiddle"> are made by SGI, and all others by the community
 
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Plugin&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | What it does | Author |
 |---|---|---|
-| **[Discord&nbsp;Remote&nbsp;<img src="./.github/official.svg" alt="Official" title="Official" width="18" align="top">](./official/discord-remote)** | Get notified in Discord about card drops, achievements, free games and more, and control SGI from your own server | Steam&nbsp;Game&nbsp;Idler |
-| **[Free&nbsp;Game&nbsp;Alerts&nbsp;<img src="./.github/official.svg" alt="Official" title="Official" width="18" align="top">](./official/free-game-alerts)** | See what Epic, GOG, itch.io and other stores are giving away, and get a notification for new games | Steam&nbsp;Game&nbsp;Idler |
-| **[Steam&nbsp;Chat&nbsp;<img src="./.github/official.svg" alt="Official" title="Official" width="18" align="top">](./official/steam-chat)** | Chat with Steam friends and groups, and reply automatically while you idle | Steam&nbsp;Game&nbsp;Idler |
-| **[Trade&nbsp;Manager&nbsp;<img src="./.github/official.svg" alt="Official" title="Official" width="18" align="top">](./official/trade-manager)** | Send and answer trade offers, spot bad ones, and swap spare trading cards | Steam&nbsp;Game&nbsp;Idler |
+| **[Discord&nbsp;Remote<img src="./.github/official.svg" alt="Official" title="Official" width="22" align="absmiddle">](./official/discord-remote)** | Get notified in Discord about card drops, achievements, free games and more, and control SGI from your own server | Steam&nbsp;Game&nbsp;Idler |
+| **[Free&nbsp;Game&nbsp;Alerts<img src="./.github/official.svg" alt="Official" title="Official" width="22" align="absmiddle">](./official/free-game-alerts)** | See what Epic, GOG, itch.io and other stores are giving away, and get a notification for new games | Steam&nbsp;Game&nbsp;Idler |
+| **[Steam&nbsp;Chat<img src="./.github/official.svg" alt="Official" title="Official" width="22" align="absmiddle">](./official/steam-chat)** | Chat with Steam friends and groups, and reply automatically while you idle | Steam&nbsp;Game&nbsp;Idler |
+| **[Trade&nbsp;Manager<img src="./.github/official.svg" alt="Official" title="Official" width="22" align="absmiddle">](./official/trade-manager)** | Send and answer trade offers, spot bad ones, and swap spare trading cards | Steam&nbsp;Game&nbsp;Idler |
 
 <!-- plugins:end -->
 
-# Are Plugins Safe?
+# Contributing
 
-Some plugins are made by developers who are not affiliated with SGI. Every version of every plugin is reviewed before it's published, and SGI only allows users to install or update plugins that have been through this review process. Plugins can't see your password or sign-in details, and can only do what their permissions allow, which you review and agree to before installing.
+* **[Translate a plugin](./TRANSLATING.md)** into your language
+* **[Report a plugin](https://github.com/zevnda/steam-game-idler-plugins/issues/new/choose)** that does something it shouldn't
+* **[Report security issues](./SECURITY.md)** privately
 
-Plugins are also required to have their source available to the public, so audit plugins if you can. All plugins have a link to their source in the plugin's details page in SGI.
+# Safety
 
-**You install plugins at your own risk**, so check their permissions and who made them before installing.
+* Every version of every plugin is reviewed before it can be installed
+* Plugins never see your password or sign-in details, and can only do what you allow
+* Every plugin's source code is public, and linked on its details page in SGI
+* Community plugins are made by developers who aren't affiliated with SGI
+* A review can miss something, so **you install plugins at your own risk**
 
-Found a problem with one? **[Report it here](https://github.com/zevnda/steam-game-idler-plugins/issues/new/choose)**. If it could be used maliciously, **[report it privately](./SECURITY.md)** instead.
+# License
+Copyright © 2026 zevnda — **[MIT License](./LICENSE)**
 
+[npm]: https://img.shields.io/npm/v/create-sgi-plugin?style=flat-square&color=%23cb3837&label=create-sgi-plugin
+[license]: https://img.shields.io/badge/License-MIT-13a135?style=flat-square
 [discord]: https://img.shields.io/discord/1445588897076871277?label=Discord&style=flat-square&color=%236577e6
