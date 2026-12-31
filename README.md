@@ -1,5 +1,5 @@
 <div align="center">
-<img src="https://raw.githubusercontent.com/zevnda/steam-game-idler/main/src-tauri/icons/icon.png" width="80" alt="app logo">
+<img src="./.github/icon.png" width="80" alt="Steam Game Idler Plugins">
 
 <h1>Steam Game Idler Plugins</h1>
 
@@ -70,6 +70,6 @@ Plugins with<img src="./.github/official.svg" alt="Official" title="Official" wi
 # License
 Copyright © 2026 zevnda — **[MIT License](./LICENSE)**
 
-[npm]: https://img.shields.io/npm/v/create-sgi-plugin?style=flat-square&color=%23cb3837&label=create-sgi-plugin
+[npm]: https://img.shields.io/npm/v/create-sgi-plugin?style=flat-square&color=%23d6409f&label=create-sgi-plugin
 [license]: https://img.shields.io/badge/License-MIT-13a135?style=flat-square
 [discord]: https://img.shields.io/discord/1445588897076871277?label=Discord&style=flat-square&color=%236577e6
