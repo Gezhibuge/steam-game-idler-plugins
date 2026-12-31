@@ -20,6 +20,7 @@ import { compareVersions, findProblems, isOurName, isSafePath, riskOf } from './
 import { makeKeyPair, publicKeyOf, sign, verify } from './lib/minisign.mjs'
 import { withPlugins } from './lib/readme.mjs'
 import { describe, plain } from './lib/report.mjs'
+import { verdictFor } from './lib/verdict.mjs'
 import { readZip, writeZip } from './lib/zip.mjs'
 
 const files = (changes = {}) => ({
@@ -537,4 +538,18 @@ test('a translation gets a comment of its own', () => {
   assert.match(commentFor({ ...one, passed: false }), /Files changed/)
   const more = [...one.files, 'official/steam-chat/background.js']
   assert.doesNotMatch(commentFor({ ...one, files: more, passed: true }), /Thank you/)
+})
+
+test('a review is posted with its points', () => {
+  const approved = verdictFor({ verdict: 'approved', notes: '- One\r\n\r\nTwo\n' })
+  assert.match(approved, /^### ✅[^]*\*\*Worth mentioning\*\*\n- One\n- Two\n\n/)
+  assert.doesNotMatch(verdictFor({ verdict: 'approved', notes: '' }), /Worth mentioning/)
+  const refused = verdictFor({ verdict: 'not approved', reasons: 'Too close to PRO', notes: 'x' })
+  assert.match(refused, /^### ❌[^]*\*\*Reason\*\*\n- Too close to PRO\n\n\*\*Worth/)
+})
+
+test("a review that doesn't add up isn't posted", () => {
+  assert.throws(() => verdictFor({ verdict: 'needs changes', reasons: ' \n' }), /at least one/)
+  assert.throws(() => verdictFor({ verdict: 'approved', reasons: 'It breaks' }), /notes/)
+  assert.throws(() => verdictFor({ verdict: 'toString' }), /isn't one of/)
 })
