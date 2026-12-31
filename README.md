@@ -24,13 +24,13 @@ npm create sgi-plugin@latest
 * Read the **[plugin docs](https://steamgameidler.com/docs/plugins)** to see everything a plugin can do
 * Learn from the code of the **[official plugins](./official)** and **[starter projects](./starters)**
 * Let an **[AI agent](https://steamgameidler.com/docs/plugins/ai-agents)** build it for you, even if you can't code
-* **[Submit your plugin](https://steamgameidler.com/docs/plugins/submitting)** so everyone can install it from SGI
+* **[Submit your plugin](https://steamgameidler.com/docs/plugins/submitting)** so everyone can install it from inside SGI
 
 # Install a Plugin
 
-You install plugins from inside SGI, so there's nothing to download from here
+You install plugins from inside SGI, so you don't need to download anything from here
 
-1. Click **Plugins** in the sidebar and open the **Browse** tab
+1. Click **Plugins** in the sidebar
 2. Click **View** on a plugin to see its details
 3. Click **Install** and review its permissions
 4. Click **Allow and install** if you're happy with them
@@ -43,13 +43,13 @@ Plugins need **[Steam Sign-in](https://steamgameidler.com/docs/get-started/how-t
 
 Plugins with<img src="./.github/official.svg" alt="Official" title="Official" width="22" align="absmiddle"> are made by SGI, and all others by the community
 
-| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Plugin&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | What it does | Author |
-|---|---|---|
-| **[Discord&nbsp;Remote<img src="./.github/official.svg" alt="Official" title="Official" width="22" align="absmiddle">](./official/discord-remote)** | Get notified in Discord about card drops, achievements, free games and more, and control SGI from your own server | Steam&nbsp;Game&nbsp;Idler |
-| **[Free&nbsp;Game&nbsp;Alerts<img src="./.github/official.svg" alt="Official" title="Official" width="22" align="absmiddle">](./official/free-game-alerts)** | See what Epic, GOG, itch.io and other stores are giving away, and get a notification for new games | Steam&nbsp;Game&nbsp;Idler |
-| **[Steam&nbsp;Chat<img src="./.github/official.svg" alt="Official" title="Official" width="22" align="absmiddle">](./official/steam-chat)** | Chat with Steam friends and groups, and reply automatically while you idle | Steam&nbsp;Game&nbsp;Idler |
-| **[Steam&nbsp;Discord&nbsp;Presence](https://github.com/itzExtinct7/sgi-discord-plugin/tree/5320269c8dce443bc7a17f667fe79a60786b2b7d)** | Show your Steam Game Idler session on Discord with custom activity details, artwork and session timers | Vinster&nbsp;Dourado |
-| **[Trade&nbsp;Manager<img src="./.github/official.svg" alt="Official" title="Official" width="22" align="absmiddle">](./official/trade-manager)** | Send and answer trade offers, spot bad ones, and swap spare trading cards | Steam&nbsp;Game&nbsp;Idler |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Plugin&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | What it does                                                                                                      | Author                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| **[Discord&nbsp;Remote<img src="./.github/official.svg" alt="Official" title="Official" width="22" align="absmiddle">](./official/discord-remote)**                                        | Get notified in Discord about card drops, achievements, free games and more, and control SGI from your own server | Steam&nbsp;Game&nbsp;Idler |
+| **[Free&nbsp;Game&nbsp;Alerts<img src="./.github/official.svg" alt="Official" title="Official" width="22" align="absmiddle">](./official/free-game-alerts)**                               | See what Epic, GOG, itch.io and other stores are giving away, and get a notification for new games                | Steam&nbsp;Game&nbsp;Idler |
+| **[Steam&nbsp;Chat<img src="./.github/official.svg" alt="Official" title="Official" width="22" align="absmiddle">](./official/steam-chat)**                                                | Chat with Steam friends and groups, and reply automatically while you idle                                        | Steam&nbsp;Game&nbsp;Idler |
+| **[Steam&nbsp;Discord&nbsp;Presence](https://github.com/itzExtinct7/sgi-discord-plugin/tree/5320269c8dce443bc7a17f667fe79a60786b2b7d)**                                                    | Show your Steam Game Idler session on Discord with custom activity details, artwork and session timers            | Vinster&nbsp;Dourado       |
+| **[Trade&nbsp;Manager<img src="./.github/official.svg" alt="Official" title="Official" width="22" align="absmiddle">](./official/trade-manager)**                                          | Send and answer trade offers, spot bad ones, and swap spare trading cards                                         | Steam&nbsp;Game&nbsp;Idler |
 
 <!-- plugins:end -->
 
