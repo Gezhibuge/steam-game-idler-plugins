@@ -20,7 +20,7 @@ import { compareVersions, findProblems, isOurName, isSafePath, riskOf } from './
 import { makeKeyPair, publicKeyOf, sign, verify } from './lib/minisign.mjs'
 import { withPlugins } from './lib/readme.mjs'
 import { describe, plain } from './lib/report.mjs'
-import { verdictFor } from './lib/verdict.mjs'
+import { carryOut, verdictFor } from './lib/verdict.mjs'
 import { readZip, writeZip } from './lib/zip.mjs'
 
 const files = (changes = {}) => ({
@@ -552,4 +552,98 @@ test("a review that doesn't add up isn't posted", () => {
   assert.throws(() => verdictFor({ verdict: 'needs changes', reasons: ' \n' }), /at least one/)
   assert.throws(() => verdictFor({ verdict: 'approved', reasons: 'It breaks' }), /notes/)
   assert.throws(() => verdictFor({ verdict: 'toString' }), /isn't one of/)
+})
+
+// A pretend GitHub with one pull request. `fails` is the change that goes wrong, `did` the ones that didn't.
+const pretend = ({ files, check = 'success', comments = [], fails, ...pull } = {}) => {
+  const did = []
+  const github = async (route, { method = 'GET', body } = {}) => {
+    if (method !== 'GET') {
+      const step = `${method} ${route}`
+      if (fails && step.includes(fails)) throw new Error('GitHub said no')
+      did.push([step, body])
+      return null
+    }
+    if (route.includes('/files'))
+      return files ?? [{ filename: 'plugins/a-b.json', status: 'added' }]
+    if (route.includes('/comments')) return comments
+    if (route.includes('/runs')) return { workflow_runs: check ? [{ conclusion: check }] : [] }
+    return {
+      number: 8,
+      state: 'open',
+      merged: false,
+      head: { sha: 'abc' },
+      base: { ref: 'main' },
+      ...pull,
+    }
+  }
+  return { github, did, steps: () => did.map(([step]) => step) }
+}
+const MERGE = 'PUT pulls/8/merge'
+const PUBLISH = 'POST actions/workflows/publish.yml/dispatches'
+const COMMENT = 'POST issues/8/comments'
+const CLOSE = 'PATCH pulls/8'
+const approve = { pr: '8', verdict: 'approved', head: 'abc', title: 'feat: add a b' }
+const refuse = { pr: '8', verdict: 'not approved', head: 'abc', reasons: 'Too close to PRO' }
+
+test('an approved plugin is merged, published and only then announced', async () => {
+  const one = pretend()
+  await carryOut({ ...approve, github: one.github })
+  assert.deepEqual(one.steps(), [MERGE, PUBLISH, COMMENT])
+  assert.equal(one.did[0][1].sha, 'abc')
+  assert.equal(one.did[0][1].commit_title, 'feat: add a b (#8)')
+  assert.equal(one.did[0][1].commit_message, '')
+})
+
+test('the other outcomes never merge', async () => {
+  const refused = pretend()
+  await carryOut({ ...refuse, github: refused.github })
+  assert.deepEqual(refused.steps(), [COMMENT, CLOSE])
+  const changes = pretend()
+  await carryOut({ ...refuse, verdict: 'needs changes', github: changes.github })
+  assert.deepEqual(changes.steps(), [COMMENT])
+})
+
+test("a pull request that shouldn't be merged is left alone", async () => {
+  const plugin = { filename: 'plugins/a-b.json', status: 'added' }
+  for (const [reason, github, input] of [
+    [/changed since/, { head: { sha: 'new' } }],
+    [
+      /more than/,
+      { files: [plugin, { filename: '.github/workflows/check.yml', status: 'modified' }] },
+    ],
+    [/more than/, { files: [{ ...plugin, status: 'removed' }] }],
+    [/more than/, { files: [{ filename: 'plugins/a/b.json', status: 'added' }] }],
+    [/more than/, { files: [] }],
+    [/checks/, { check: 'failure' }],
+    [/checks/, { check: null }],
+    [/closed/, { state: 'closed' }],
+    [/title/, {}, { title: '' }],
+    [/title/, {}, { title: 'feat: a\nb' }],
+    [/number/, {}, { pr: '8/merge' }],
+    [/changed since/, {}, { head: undefined }],
+    [/GitHub said no/, { fails: 'merge' }],
+  ]) {
+    const one = pretend(github)
+    await assert.rejects(carryOut({ ...approve, ...input, github: one.github }), reason)
+    assert.deepEqual(one.steps(), [])
+  }
+})
+
+test('running it again after it stopped halfway does the rest, once', async () => {
+  const merged = { state: 'closed', merged: true }
+  const again = pretend(merged)
+  await carryOut({ ...approve, github: again.github })
+  assert.deepEqual(again.steps(), [PUBLISH, COMMENT])
+
+  const body = verdictFor(refuse)
+  const posted = { comments: [{ user: { login: 'github-actions[bot]' }, body }] }
+  const close = pretend(posted)
+  await carryOut({ ...refuse, github: close.github })
+  assert.deepEqual(close.steps(), [CLOSE])
+  // Somebody else can't stop it by posting the same text.
+  const copied = pretend({ comments: [{ user: { login: 'someone' }, body }] })
+  await carryOut({ ...refuse, github: copied.github })
+  assert.deepEqual(copied.steps(), [COMMENT, CLOSE])
+  await assert.rejects(carryOut({ ...refuse, github: pretend(merged).github }), /already merged/)
 })
