@@ -68,7 +68,7 @@ Plugins with<img src="./.github/official.svg" alt="Official" title="Official" wi
 * A review can miss something, so **you install plugins at your own risk**
 
 # License
-Copyright © 2026 zevnda — **[MIT License](./LICENSE)**
+Copyright © 2026-2027 zevnda — **[MIT License](./LICENSE)**
 
 [npm]: https://img.shields.io/npm/v/create-sgi-plugin?style=flat-square&color=%23d6409f&label=create-sgi-plugin
 [license]: https://img.shields.io/badge/License-MIT-13a135?style=flat-square
