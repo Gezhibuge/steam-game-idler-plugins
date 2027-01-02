@@ -11,8 +11,20 @@ const MAX_LENGTH = 60_000
 
 const isPluginFile = file => /^(plugins|official)\//.test(file)
 
+// Only a reminder: the answers may be somewhere else in the description, which only a person can tell.
+function reminderOf({ questions, hasOpenBoxes }) {
+  const open = [
+    ...questions,
+    ...(hasOpenBoxes ? ["The checklist has boxes that aren't ticked"] : []),
+  ]
+  if (open.length === 0) return []
+  return [
+    `**Not filled in yet**\n${open.map(item => `- ${item}`).join('\n')}\n\nEdit this pull request's description to add them under their headings, so the review doesn't have to wait for them. This comment stays the same when you do.`,
+  ]
+}
+
 /** Null when there's nothing to say, which is any pull request that isn't about plugins. */
-export function commentFor({ files, reports, passed, runUrl }) {
+export function commentFor({ files, reports, passed, runUrl, missing }) {
   if (!files.some(isPluginFile)) return null
   const footer = `[Log](${runUrl}) · [How submitting works](${DOCS})`
   // One that changes the check itself could make it say anything.
@@ -33,12 +45,19 @@ export function commentFor({ files, reports, passed, runUrl }) {
   if (misplaced)
     parts.push(`❌ ${plain(misplaced)} is in the wrong place. Name it \`plugins/<id>.json\`.`)
 
+  // Not for a pull request that only removes one, which has no reports, or for SGI's own.
+  const reminder =
+    missing && known.length > 0 && files.every(file => file.startsWith('plugins/'))
+      ? reminderOf(missing)
+      : []
+
   const isFine = passed && known.every(report => report.problems.length === 0)
   if (!isFine && parts.length === 0)
     parts.push('❌ Something went wrong in the check itself. The log below shows what.')
   parts.push(
+    ...reminder,
     isFine
-      ? "**The automatic checks passed.** Next, someone reads the code. This usually takes less than a day, and you don't have to do anything until then."
+      ? `**The automatic checks passed.** Next, someone reads the code. This usually takes less than a day${reminder.length > 0 ? '.' : ", and you don't have to do anything until then."}`
       : "**Some things need fixing.** If something has to change in your plugin, push it to your repository and put the new commit's id in your file here. The check runs again after every change to this pull request.",
   )
   const body = parts.join('\n\n')

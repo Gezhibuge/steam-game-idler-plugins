@@ -4,6 +4,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { commentFor, MARKER } from './lib/comment.mjs'
+import { missingAnswers } from './lib/template.mjs'
 
 const { GH_TOKEN, GITHUB_REPOSITORY, GITHUB_EVENT_PATH } = process.env
 const { workflow_run: run } = JSON.parse(fs.readFileSync(GITHUB_EVENT_PATH, 'utf8'))
@@ -50,6 +51,7 @@ const body = commentFor({
   reports,
   passed: run.conclusion === 'success',
   runUrl: run.html_url,
+  missing: missingAnswers(pull.body, fs.readFileSync('.github/pull_request_template.md', 'utf8')),
 })
 
 // A new one each time rather than a change to the old one, which the author wouldn't be told about.

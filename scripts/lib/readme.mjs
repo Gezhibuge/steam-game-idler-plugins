@@ -17,6 +17,12 @@ const table = (columns, rows) =>
 // A plugin kept here links to its folder as it is now, instead of at one version.
 const linkOf = ({ id, official, source }) => (official ? `./official/${id}` : source)
 
+// The owner of its repository, never an address the developer wrote, which could be someone else's.
+const authorLink = ({ official, source }) =>
+  official
+    ? 'https://github.com/zevnda/steam-game-idler'
+    : source.match(/^https:\/\/github\.com\/[A-Za-z0-9-]+/)?.[0]
+
 // GitHub makes the first column as narrow as it can, which would break most names in two.
 const onOneLine = text => text.replaceAll(' ', '&nbsp;')
 
@@ -26,11 +32,13 @@ const BADGE =
 
 const cells = plugin => {
   const { name, author, description, official, pro } = plugin
+  const by = onOneLine(plain(author))
+  const profile = authorLink(plugin)
   const title = `${onOneLine(plain(name))}${official ? BADGE : ''}`
   return [
     `**[${title}](${linkOf(plugin)})**${pro ? onOneLine(` (PRO ${plain(pro)})`) : ''}`,
     plain(description.replace(/\.\s*$/, '')),
-    onOneLine(plain(author)),
+    profile ? `[${by}](${profile})` : by,
   ]
 }
 

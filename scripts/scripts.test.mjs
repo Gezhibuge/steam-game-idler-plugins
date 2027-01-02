@@ -19,7 +19,9 @@ import {
 import { compareVersions, findProblems, isOurName, isSafePath, riskOf } from './lib/manifest.mjs'
 import { makeKeyPair, publicKeyOf, sign, verify } from './lib/minisign.mjs'
 import { withPlugins } from './lib/readme.mjs'
+import { checkRepos } from './lib/repos.mjs'
 import { describe, plain } from './lib/report.mjs'
+import { missingAnswers } from './lib/template.mjs'
 import { carryOut, verdictFor } from './lib/verdict.mjs'
 import { readZip, writeZip } from './lib/zip.mjs'
 
@@ -282,7 +284,7 @@ test('the list in the README', () => {
   const first = withPlugins(readme, [mine])
   assert.match(
     first,
-    /^\| \*\*\[Steam&nbsp;Chat<img [^>]+>\]\(\.\/official\/steam-chat\)\*\* \| Does a thing \| Someone \|$/m,
+    /^\| \*\*\[Steam&nbsp;Chat<img [^>]+>\]\(\.\/official\/steam-chat\)\*\* \| Does a thing \| \[Someone\]\(https:\/\/github\.com\/zevnda\/steam-game-idler\) \|$/m,
   )
   assert.ok(first.startsWith('# Top\n') && first.endsWith('\n\nBottom\n') && !first.includes('old'))
   assert.equal(withPlugins(first, [mine]), first, 'doing it again changes nothing')
@@ -292,7 +294,7 @@ test('the list in the README', () => {
   assert.ok(both.indexOf('[Steam') < both.indexOf('[zeta]'))
   assert.match(
     both,
-    /^\| \*\*\[alpha\]\(https:\/\/github\.com\/someone\/alpha\/tree\/abc\)\*\* \| Does a thing \| Someone \|$/m,
+    /^\| \*\*\[alpha\]\(https:\/\/github\.com\/someone\/alpha\/tree\/abc\)\*\* \| Does a thing \| \[Someone\]\(https:\/\/github\.com\/someone\) \|$/m,
   )
 
   const windows = withPlugins(readme.replaceAll('\n', '\r\n'), [mine])
@@ -314,7 +316,7 @@ test('a plugin only gets plain text into the README', () => {
     },
   ])
   const line = list.split('\n').find(line => line.startsWith('| **'))
-  assert.equal(line.match(/\]\(/g).length, 1)
+  assert.equal(line.match(/\]\(/g).length, 2, 'only the links made here')
   assert.doesNotMatch(line, /[<>!]/)
   assert.equal(line.match(/\|/g).length, 4, 'three cells, whatever is in them')
   assert.equal(list.split(markers[1]).length, 2)
@@ -339,6 +341,111 @@ test('a comment says what to fix', () => {
   const misplaced = ['plugins/chat/manifest.json']
   assert.match(commentFor({ ...one, passed: false, files: misplaced }), /in the wrong place/)
   assert.equal(commentFor({ ...one, files: ['README.md'] }), null)
+})
+
+test('questions of the template without an answer are found', () => {
+  const template = fs.readFileSync('.github/pull_request_template.md', 'utf8')
+  const empty = missingAnswers(template, template)
+  assert.equal(empty.questions.length, 3)
+  assert.ok(empty.hasOpenBoxes)
+  assert.deepEqual(missingAnswers(null, template), empty)
+
+  const filled = template
+    .replaceAll('-->\n\n###', '-->\nAn answer\n#### With a heading\n\n###')
+    .replace(/- \[ \](?=[^]*### Optional)/g, '- [✅ ]')
+  const none = { questions: [], hasOpenBoxes: false }
+  assert.deepEqual(missingAnswers(filled, template), none)
+  assert.deepEqual(missingAnswers(filled.replaceAll('\n', '\r\n'), template), none)
+  assert.ok(missingAnswers(filled.replace('[✅ ]', '[ ]'), template).hasOpenBoxes)
+})
+
+test('a comment reminds of what is not filled in, without failing it', () => {
+  const report = { id: 'a-b', version: '1.0.0', problems: [] }
+  const missing = { questions: ['Does it send data anywhere?'], hasOpenBoxes: true }
+  const one = { files: ['plugins/a-b.json'], reports: [report], passed: true, runUrl: 'x', missing }
+  assert.match(commentFor(one), /Not filled in yet[^]*- Does it send data[^]*checks passed/)
+  assert.doesNotMatch(commentFor(one), /don't have to do anything/)
+  const others = [
+    { missing: { questions: [], hasOpenBoxes: false } },
+    { reports: [] },
+    { files: [...one.files, 'official/a-b/manifest.json'] },
+  ]
+  for (const other of others)
+    assert.doesNotMatch(commentFor({ ...one, ...other }), /Not filled in yet/)
+})
+
+// Runs the weekly check against a pretend GitHub, which keeps its issues between runs.
+const weekly = () => {
+  const issues = []
+  const comments = []
+  const github = async (route, { method = 'GET', body } = {}) => {
+    if (method === 'GET') return issues
+    if (route.endsWith('/comments')) comments.push(body.body)
+    else if (method === 'PATCH') Object.assign(issues[route.split('/')[1] - 1], body)
+    else
+      issues.push({
+        number: issues.length + 1,
+        state: 'open',
+        user: { login: 'github-actions[bot]' },
+        ...body,
+      })
+  }
+  const entry = { id: 'a-b', repo: 'https://github.com/someone/thing' }
+  const run = (about, entries = [entry]) =>
+    checkRepos({
+      github,
+      entries,
+      aboutRepo: async () => {
+        if (about instanceof Error) throw about
+        return about
+      },
+    })
+  return { issues, comments, run }
+}
+const WORKS = { has_issues: true, archived: false }
+const NO_ISSUES = { has_issues: false, archived: false }
+
+test("a repository that can't take reports gets one issue, until it's fixed", async () => {
+  const { issues, comments, run } = weekly()
+  await run(WORKS)
+  assert.equal(issues.length, 0)
+  await run(NO_ISSUES)
+  await run(NO_ISSUES)
+  assert.equal(issues.length, 1)
+  assert.match(issues[0].body, /\n@someone, issues are turned off/)
+  // GitHub being down says nothing about the repository.
+  assert.equal(await run(new Error('500')), 1)
+  assert.equal(issues[0].state, 'open')
+  await run(null)
+  assert.deepEqual(
+    issues.map(issue => issue.state),
+    ['closed', 'open'],
+  )
+  assert.match(issues[1].title, /can't be found/)
+  assert.equal(comments.length, 0)
+  await run(WORKS)
+  assert.equal(issues[1].state, 'closed')
+  assert.match(comments[0], /fixed/)
+  await run(null)
+  assert.equal(issues.length, 3, 'when it happens again')
+  await run(null, [])
+  assert.match(comments[1], /removed/)
+})
+
+test('an issue a person closed stays closed', async () => {
+  const { issues, run } = weekly()
+  await run(NO_ISSUES)
+  issues[0].state = 'closed'
+  await run(NO_ISSUES)
+  assert.equal(issues.length, 1)
+})
+
+test("someone else's issue is never taken for ours", async () => {
+  const { issues, run } = weekly()
+  await run(NO_ISSUES)
+  issues[0].user.login = 'someone'
+  await run(WORKS)
+  assert.equal(issues[0].state, 'open')
 })
 
 test('a pull request that changes the check gets no result from it', () => {
