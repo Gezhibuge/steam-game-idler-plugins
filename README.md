@@ -57,6 +57,7 @@ Plugins with<img src="./.github/official.svg" alt="Official" title="Official" wi
 # Contributing
 
 * **[Translate a plugin](./TRANSLATING.md)** into your language
+* **[Request a plugin](https://github.com/zevnda/steam-game-idler-plugins/issues/new?template=plugin_request.yml)** you would like to see
 * **[Report a plugin](https://github.com/zevnda/steam-game-idler-plugins/issues/new/choose)** that does something it shouldn't
 * **[Report security issues](./SECURITY.md)** privately
 

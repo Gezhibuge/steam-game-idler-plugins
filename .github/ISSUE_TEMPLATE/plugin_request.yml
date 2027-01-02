@@ -1,0 +1,30 @@
+name: Plugin request
+description: Suggest an idea for a new plugin
+labels: [plugin request]
+body:
+  - type: markdown
+    attributes:
+      value: Plugins are mostly made by outside contributors, and only sometimes by SGI. Your request is open for anyone to pick up, so there is no guarantee that it gets made or when.
+  - type: textarea
+    id: idea
+    attributes:
+      label: What should the plugin do?
+      description: Explain what it does, what you'd use it for, and how it would help other people too. Include examples if you can.
+    validations:
+      required: true
+  - type: textarea
+    id: links
+    attributes:
+      label: Anything similar?
+      description: Link to other tools, websites or plugins that do something like it, if you know any.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send it
+      options:
+        - label: I've checked that there's no plugin or [request](https://github.com/zevnda/steam-game-idler-plugins/issues?q=is%3Aissue) for this yet
+          required: true
+        - label: This is for a new plugin. Ideas for an existing plugin that isn't made by SGI go in that plugin's own repository, and ideas for SGI itself go in [SGI's repository](https://github.com/zevnda/steam-game-idler/issues/new?template=feature_request.yml)
+          required: true
+        - label: I'd like to make this plugin myself
+          required: false
